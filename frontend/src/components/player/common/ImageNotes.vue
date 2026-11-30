@@ -450,6 +450,8 @@ const startAdding = (e: PositionEvent) => {
     }
 
     if (selectedNotesData.value) {
+        modifyImageNote(selectedNotesData.value);
+
         selectedNotesData.value = null;
         selectedNotes.value = -1;
         displayEditMoteWidget.value = false;
@@ -520,6 +522,10 @@ const startMoving = (notes: ImageNote, e: PositionEvent) => {
 
     e.e.stopPropagation();
 
+    if (selectedNotesData.value) {
+        modifyImageNote(selectedNotesData.value);
+    }
+
     selectedNotes.value = notes.id;
     selectedNotesData.value = notes;
     displayEditMoteWidget.value = true;
@@ -585,6 +591,10 @@ const startResizing = (notes: ImageNote, e: PositionEvent, rm: ResizeMode) => {
     }
 
     e.e.stopPropagation();
+
+    if (selectedNotesData.value) {
+        modifyImageNote(selectedNotesData.value);
+    }
 
     selectedNotes.value = notes.id;
     selectedNotesData.value = notes;
