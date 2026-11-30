@@ -288,7 +288,8 @@
             v-else-if="page === 'volume-multiplier'"
             v-model:volume-multiplier="volumeMultiplier"
             :media-type="metadata.type"
-            @go-back="goBack"
+            :volume="volume"
+            @go-back="goBackFromVolumeMultiplier"
             @update:volume-multiplier="onVolumeMultiplierChanged"
         ></PlayerVolumeMultiplierConfig>
     </div>
@@ -409,6 +410,14 @@ const props = defineProps({
     },
 
     /**
+     * Current volume
+     */
+    volume: {
+        type: Number,
+        default: 1,
+    },
+
+    /**
      * True if the video is too short, so the loop option
      * is always enabled and treated as an image
      */
@@ -517,6 +526,11 @@ const emit = defineEmits<{
      * The auto-next time was updated
      */
     (e: "update-auto-next"): void;
+
+    /**
+     * The user closes the volume multiplier section
+     */
+    (e: "close-volume-multiplier"): void;
 }>();
 
 // Player config pages
@@ -554,6 +568,14 @@ const goPage = (p: PlayerConfigPage) => {
 const goBack = () => {
     page.value = "";
     focus();
+};
+
+/**
+ * Goes to main menu (from volume multiplier)
+ */
+const goBackFromVolumeMultiplier = () => {
+    goBack();
+    emit("close-volume-multiplier");
 };
 
 /**

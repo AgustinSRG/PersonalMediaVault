@@ -11,7 +11,14 @@
 
             <tr>
                 <td colspan="2">
-                    <input v-model.number="volumeMultiplier" type="range" class="form-range" :min="0" :max="2" :step="0.01" />
+                    <input
+                        v-model.number="volumeMultiplier"
+                        type="range"
+                        class="form-range"
+                        :min="0"
+                        :max="maxVolumeMultiplier"
+                        :step="0.01"
+                    />
                 </td>
             </tr>
 
@@ -57,6 +64,14 @@ const props = defineProps({
         type: Number,
         required: true,
     },
+
+    /**
+     * Current volume
+     */
+    volume: {
+        type: Number,
+        required: true,
+    },
 });
 
 // Media type indicator
@@ -66,6 +81,19 @@ const mediaTypeIndicator = computed<string>(() => {
             return $t("for this video");
         default:
             return $t("for this audio");
+    }
+});
+
+// Max volume multiplier for slider
+const maxVolumeMultiplier = computed<number>(() => {
+    const volume = props.volume;
+
+    if (volume > 0) {
+        const volumeInv = 1 / volume;
+
+        return Math.ceil(volumeInv * 100) / 100;
+    } else {
+        return 2;
     }
 });
 

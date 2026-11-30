@@ -188,6 +188,7 @@
             :metadata="metadata"
             :is-short="isShort"
             :in-album="inAlbum"
+            :volume="volume"
             @update:loop="() => $emit('force-loop', loop)"
             @update:anim-colors="onUpdateAnimColors"
             @update:show-title="onUpdateShowTitle"
@@ -197,6 +198,7 @@
             @enter="enterControls"
             @leave="leaveControls"
             @update-auto-next="setupAutoNextTimer"
+            @close-volume-multiplier="clearTooltip"
         ></PlayerConfig>
 
         <PlayerAttachmentsList
@@ -628,12 +630,10 @@ const mouseInControls = ref(false);
 const loop = ref(false);
 
 // Volume
-const { volume, effectiveVolume, muted, changeVolume, onUserVolumeUpdated, toggleMuted, onUserMutedUpdated } = usePlayerVolume(
+const { volume, volumeShown, effectiveVolume, muted, changeVolume, onUserVolumeUpdated, toggleMuted, onUserMutedUpdated } = usePlayerVolume(
     computed(() => props.mid),
+    helpTooltip,
 );
-
-// Volume control shown?
-const volumeShown = ref(IS_TOUCH_DEVICE);
 
 // Internal tick for player config
 const internalTick = ref(0);
@@ -1777,8 +1777,6 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
         case "M":
         case "m":
             toggleMuted();
-            volumeShown.value = true;
-            helpTooltip.value = "volume";
             break;
         case " ":
         case "K":
@@ -1797,9 +1795,6 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
                 muted.value = false;
                 onUserMutedUpdated();
             }
-
-            volumeShown.value = true;
-            helpTooltip.value = "volume";
             break;
         case "ArrowDown":
             if (!shifting) {
@@ -1812,9 +1807,6 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
                 muted.value = false;
                 onUserMutedUpdated();
             }
-
-            volumeShown.value = true;
-            helpTooltip.value = "volume";
             break;
         case "ArrowLeft":
             if (shifting || event.altKey) {

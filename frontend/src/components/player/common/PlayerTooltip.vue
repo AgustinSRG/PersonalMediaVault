@@ -125,7 +125,7 @@ const helpTooltipText = computed<string>(() => {
                 " (" +
                 (props.muted ? $t("Muted") : renderVolume(props.volume)) +
                 ")" +
-                (typeof props.effectiveVolume === "number" && props.effectiveVolume !== props.volume
+                (!props.muted && typeof props.effectiveVolume === "number" && props.effectiveVolume !== props.volume
                     ? " (" + stringMultiReplace($t("$VOL after multiplier"), { $VOL: renderVolume(props.effectiveVolume) }) + ")"
                     : "")
             );

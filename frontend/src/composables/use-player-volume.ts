@@ -7,6 +7,8 @@ import type { Ref } from "vue";
 import { computed, ref, watch } from "vue";
 import { onApplicationEvent } from "./on-app-event";
 import { EVENT_NAME_VOLUME_MULTIPLIER_UPDATED } from "@/global-state/app-events";
+import type { HelpTooltipType } from "@/utils/player-tooltip";
+import { isTouchDevice } from "@/utils/touch";
 
 /**
  * Volume composable type
@@ -16,6 +18,11 @@ export type ComposablePlayerVolume = {
      * Volume ref
      */
     volume: Ref<number>;
+
+    /**
+     * True to display the volume control
+     */
+    volumeShown: Ref<boolean>;
 
     /**
      * Volume multiplier
@@ -54,9 +61,18 @@ export type ComposablePlayerVolume = {
     toggleMuted: () => void;
 };
 
-export function usePlayerVolume(mid: Ref<number>): ComposablePlayerVolume {
+/**
+ * Gets the composable for the plater volume
+ * @param mid The media ID ref
+ * @param helpTooltip The help tooltip ref
+ * @returns The composable
+ */
+export function usePlayerVolume(mid: Ref<number>, helpTooltip: Ref<HelpTooltipType>): ComposablePlayerVolume {
     // Current volume
     const volume = ref(getPlayerVolume());
+
+    // Volume control shown?
+    const volumeShown = ref(isTouchDevice());
 
     // Volume multiplier
     const volumeMultiplier = ref(getVolumeMultiplier(mid.value));
@@ -67,6 +83,7 @@ export function usePlayerVolume(mid: Ref<number>): ComposablePlayerVolume {
         }
 
         volumeMultiplier.value = newMultiplier;
+        helpTooltip.value = "volume";
     });
 
     watch(mid, () => {
@@ -81,6 +98,8 @@ export function usePlayerVolume(mid: Ref<number>): ComposablePlayerVolume {
      */
     const onUserVolumeUpdated = () => {
         setPlayerVolume(volume.value);
+        volumeShown.value = true;
+        helpTooltip.value = "volume";
     };
 
     // Muted?
@@ -91,6 +110,8 @@ export function usePlayerVolume(mid: Ref<number>): ComposablePlayerVolume {
      */
     const onUserMutedUpdated = () => {
         setPlayerMuted(muted.value);
+        volumeShown.value = true;
+        helpTooltip.value = "volume";
     };
 
     /**
@@ -112,6 +133,7 @@ export function usePlayerVolume(mid: Ref<number>): ComposablePlayerVolume {
 
     return {
         volume,
+        volumeShown,
         volumeMultiplier,
         effectiveVolume,
         muted,
