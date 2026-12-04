@@ -141,7 +141,6 @@
             @go-next="goNext"
             @open-description="openDescription"
             @open-attachments="showAttachments"
-            @open-related-media="showRelatedMedia"
             @open-albums="manageAlbums"
             @open-config="showConfig"
             @toggle-full-screen="toggleFullScreen"
@@ -168,7 +167,7 @@
         <PlayerTooltip
             v-if="helpTooltip"
             :help-tooltip="helpTooltip"
-            :hide-right-tooltip="displayConfig || displayAttachments || displayRelatedMedia"
+            :hide-right-tooltip="displayConfig || displayAttachments"
             :next="next"
             :prev="prev"
             :page-next="pageNext"
@@ -234,15 +233,6 @@
             @leave="leaveControls"
         >
         </PlayerAttachmentsList>
-
-        <PlayerRelatedMediaList
-            v-if="metadata && metadata.related"
-            v-model:shown="displayRelatedMedia"
-            :related-media="metadata.related"
-            @enter="enterControls"
-            @leave="leaveControls"
-        >
-        </PlayerRelatedMediaList>
 
         <PlayerTopBar
             v-if="metadata"
@@ -358,10 +348,6 @@ const DescriptionWidget = defineAsyncComponent({
 
 const PlayerAttachmentsList = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerAttachmentsList.vue"),
-});
-
-const PlayerRelatedMediaList = defineAsyncComponent({
-    loader: () => import("@/components/player/common/PlayerRelatedMediaList.vue"),
 });
 
 // True if it is a touch device
@@ -526,7 +512,6 @@ const {
     displayAttachments,
     hasDescription,
     hasRelatedMedia,
-    displayRelatedMedia,
     displayConfig,
     contextMenuShown,
     contextMenuX,
@@ -536,7 +521,6 @@ const {
     openStats,
     openTags,
     showAttachments,
-    showRelatedMedia,
     showConfig,
     manageAlbums,
     refreshDescription,
@@ -558,7 +542,6 @@ const { clearAutoNextTimer, setupAutoNextTimer, toggleAutoNext } = usePlayerAuto
         displayConfig,
         expandedTitle,
         displayAttachments,
-        displayRelatedMedia,
     },
     goNext,
 );
@@ -905,7 +888,6 @@ const togglePlayImmediate = () => {
 
     displayConfig.value = false;
     displayAttachments.value = false;
-    displayRelatedMedia.value = false;
     autoPlayApplied.value = true;
 };
 
@@ -941,7 +923,6 @@ const togglePlay = () => {
 
     displayConfig.value = false;
     displayAttachments.value = false;
-    displayRelatedMedia.value = false;
     autoPlayApplied.value = true;
 };
 
@@ -1078,7 +1059,6 @@ const clickTimeline = (e: Event) => {
     contextMenu.value?.hide();
     displayConfig.value = false;
     displayAttachments.value = false;
-    displayRelatedMedia.value = false;
     e.stopPropagation();
 };
 
@@ -1310,11 +1290,10 @@ const grabScroll = (e: PositionEvent) => {
 
     leaveControls();
 
-    if (displayConfig.value || contextMenuShown.value || displayAttachments.value || displayRelatedMedia.value) {
+    if (displayConfig.value || contextMenuShown.value || displayAttachments.value) {
         displayConfig.value = false;
         contextMenu.value?.hide();
         displayAttachments.value = false;
-        displayRelatedMedia.value = false;
         e.e.stopPropagation();
         return;
     }
@@ -1490,14 +1469,7 @@ const incrementHorizontalScroll = (a: number | "home" | "end"): boolean => {
 const mouseLeavePlayer = () => {
     timelineGrabbed.value = false;
 
-    if (
-        !playing.value ||
-        expandedTitle.value ||
-        expandedAlbum.value ||
-        displayConfig.value ||
-        displayAttachments.value ||
-        displayRelatedMedia.value
-    ) {
+    if (!playing.value || expandedTitle.value || expandedAlbum.value || displayConfig.value || displayAttachments.value) {
         return;
     }
 
@@ -1552,11 +1524,10 @@ const playerTouchMove = (e: TouchEvent) => {
 const clickPlayer = () => {
     leaveControls();
 
-    if (displayConfig.value || contextMenuShown.value || displayAttachments.value || displayRelatedMedia.value) {
+    if (displayConfig.value || contextMenuShown.value || displayAttachments.value) {
         displayConfig.value = false;
         contextMenu.value?.hide();
         displayAttachments.value = false;
-        displayRelatedMedia.value = false;
     } else {
         togglePlay();
     }
@@ -1595,11 +1566,10 @@ const onPlayerTouchStart = (e: TouchEvent) => {
 
     leaveControls();
 
-    if (displayConfig.value || contextMenuShown.value || displayAttachments.value || displayRelatedMedia.value) {
+    if (displayConfig.value || contextMenuShown.value || displayAttachments.value) {
         displayConfig.value = false;
         contextMenu.value?.hide();
         displayAttachments.value = false;
-        displayRelatedMedia.value = false;
     } else {
         timeStartTap.value = Date.now();
     }
@@ -1950,7 +1920,6 @@ const tick = () => {
             helpTooltip.value = "";
             displayConfig.value = false;
             displayAttachments.value = false;
-            displayRelatedMedia.value = false;
         }
     }
 

@@ -110,7 +110,6 @@
                 type="button"
                 :title="$t('Related media')"
                 class="player-btn player-btn-hide-mobile player-settings-no-trap"
-                @click="showRelatedMedia"
                 @mouseenter="enterTooltip('related-media')"
                 @mouseleave="leaveTooltip('related-media')"
             >
@@ -309,11 +308,6 @@ const emit = defineEmits<{
     (e: "open-attachments"): void;
 
     /**
-     * Opens related media
-     */
-    (e: "open-related-media"): void;
-
-    /**
      * Opens albums
      */
     (e: "open-albums"): void;
@@ -414,16 +408,6 @@ const showAttachments = (e: Event) => {
     e.stopPropagation();
 
     emit("open-attachments");
-};
-
-/**
- * Shows the related media
- * @param e The click event
- */
-const showRelatedMedia = (e: Event) => {
-    e.stopPropagation();
-
-    emit("open-related-media");
 };
 
 /**

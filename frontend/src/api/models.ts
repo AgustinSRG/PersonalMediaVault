@@ -424,9 +424,9 @@ export interface MediaData {
     time_slices: MediaTimeSlice[];
 
     /**
-     * List of related media
+     * Has related media?
      */
-    related?: MediaListItem[];
+    has_related?: boolean;
 }
 
 /**

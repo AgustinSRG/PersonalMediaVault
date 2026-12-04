@@ -23,7 +23,6 @@
 
         <EditorGeneral v-if="page === 'general'" @changed="onChanged"></EditorGeneral>
         <EditorDescription v-if="page === 'description'" @changed="onChanged"></EditorDescription>
-        <EditorRelatedMedia v-else-if="page === 'related'" @changed="onChanged"></EditorRelatedMedia>
         <EditorSubtitles v-else-if="page === 'subtitles'" @changed="onChanged"></EditorSubtitles>
         <EditorAudios v-else-if="page === 'audios'" @changed="onChanged"></EditorAudios>
         <EditorAttachments v-else-if="page === 'attachments'" @changed="onChanged"></EditorAttachments>
@@ -51,10 +50,6 @@ const EditorGeneral = defineAsyncComponent({
 
 const EditorDescription = defineAsyncComponent({
     loader: () => import("@/components/player/editor/EditorDescription.vue"),
-});
-
-const EditorRelatedMedia = defineAsyncComponent({
-    loader: () => import("@/components/player/editor/EditorRelatedMedia.vue"),
 });
 
 const EditorSubtitles = defineAsyncComponent({
@@ -114,7 +109,6 @@ onApplicationEvent(EVENT_NAME_MEDIA_UPDATE, (mediaData) => {
 type EditorPage =
     | "general"
     | "description"
-    | "related"
     | "subtitles"
     | "audios"
     | "attachments"
@@ -158,12 +152,6 @@ const PAGES: EditorPageMetadata[] = [
     {
         id: "attachments",
         title: () => $t("Attachments"),
-        visible: () => true,
-    },
-
-    {
-        id: "related",
-        title: () => $t("Related media"),
         visible: () => true,
     },
 

@@ -62,11 +62,6 @@ export type PlayerCommonControlsComposable = {
     hasRelatedMedia: Ref<boolean>;
 
     /**
-     * Display related media?
-     */
-    displayRelatedMedia: Ref<boolean>;
-
-    /**
      * Display player config
      */
     displayConfig: Ref<boolean>;
@@ -121,11 +116,6 @@ export type PlayerCommonControlsComposable = {
      * Opens the attachments list
      */
     showAttachments: () => void;
-
-    /**
-     * Opens the related media list
-     */
-    showRelatedMedia: () => void;
 
     /**
      * Displays the player config
@@ -189,7 +179,7 @@ export function usePlayerCommonControls(
 
         hasDescription.value = !!props.metadata.description_url;
         hasAttachments.value = props.metadata.attachments && props.metadata.attachments.length > 0;
-        hasRelatedMedia.value = props.metadata.related && props.metadata.related.length > 0;
+        hasRelatedMedia.value = !!props.metadata.has_related;
     };
 
     onMounted(updateMetadata);
@@ -262,15 +252,6 @@ export function usePlayerCommonControls(
     };
 
     /**
-     * Opens the related media list
-     */
-    const showRelatedMedia = () => {
-        displayRelatedMedia.value = !displayRelatedMedia.value;
-        displayAttachments.value = false;
-        displayConfig.value = false;
-    };
-
-    /**
      * Opens the player configuration
      */
     const showConfig = () => {
@@ -298,7 +279,6 @@ export function usePlayerCommonControls(
         displayAttachments,
         hasDescription,
         hasRelatedMedia,
-        displayRelatedMedia,
         displayConfig,
         contextMenuShown,
         contextMenuX,
@@ -308,7 +288,6 @@ export function usePlayerCommonControls(
         openStats,
         openTags,
         showAttachments,
-        showRelatedMedia,
         showConfig,
         manageAlbums,
         refreshDescription,

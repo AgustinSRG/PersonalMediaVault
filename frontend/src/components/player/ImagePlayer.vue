@@ -95,7 +95,6 @@
             @go-next="goNext"
             @open-description="openDescription"
             @open-attachments="showAttachments"
-            @open-related-media="showRelatedMedia"
             @open-albums="manageAlbums"
             @open-config="showConfig"
             @toggle-full-screen="toggleFullScreen"
@@ -117,7 +116,7 @@
         <PlayerTooltip
             v-if="helpTooltip"
             :help-tooltip="helpTooltip"
-            :hide-right-tooltip="displayConfig || displayAttachments || displayRelatedMedia"
+            :hide-right-tooltip="displayConfig || displayAttachments"
             :next="next"
             :prev="prev"
             :page-next="pageNext"
@@ -150,15 +149,6 @@
             @leave="leaveControls"
         >
         </PlayerAttachmentsList>
-
-        <PlayerRelatedMediaList
-            v-if="metadata && metadata.related"
-            v-model:shown="displayRelatedMedia"
-            :related-media="metadata.related"
-            @enter="enterControls"
-            @leave="leaveControls"
-        >
-        </PlayerRelatedMediaList>
 
         <PlayerTopBar
             v-if="metadata"
@@ -251,10 +241,6 @@ const TagsEditHelper = defineAsyncComponent({
 
 const DescriptionWidget = defineAsyncComponent({
     loader: () => import("@/components/widgets/DescriptionWidget.vue"),
-});
-
-const PlayerRelatedMediaList = defineAsyncComponent({
-    loader: () => import("@/components/player/common/PlayerRelatedMediaList.vue"),
 });
 
 const PlayerAttachmentsList = defineAsyncComponent({
@@ -398,7 +384,6 @@ const {
     displayAttachments,
     hasDescription,
     hasRelatedMedia,
-    displayRelatedMedia,
     displayConfig,
     contextMenuShown,
     contextMenuX,
@@ -408,7 +393,6 @@ const {
     openStats,
     openTags,
     showAttachments,
-    showRelatedMedia,
     showConfig,
     manageAlbums,
     refreshDescription,
@@ -427,7 +411,6 @@ const { clearAutoNextTimer, setupAutoNextTimer, toggleAutoNext } = usePlayerAuto
         displayConfig,
         expandedTitle,
         displayAttachments,
-        displayRelatedMedia,
     },
     goNext,
 );
@@ -793,10 +776,6 @@ const clickPlayer = () => {
         displayAttachments.value = false;
     }
 
-    if (displayRelatedMedia.value) {
-        displayRelatedMedia.value = false;
-    }
-
     interactWithControls();
 };
 
@@ -899,11 +878,10 @@ const grabScroll = (e: PositionEvent) => {
         }
     }
 
-    if (displayConfig.value || contextMenuShown.value || displayAttachments.value || displayRelatedMedia.value) {
+    if (displayConfig.value || contextMenuShown.value || displayAttachments.value) {
         displayConfig.value = false;
         contextMenu.value?.hide();
         displayAttachments.value = false;
-        displayRelatedMedia.value = false;
         e.e.stopPropagation();
         return;
     }

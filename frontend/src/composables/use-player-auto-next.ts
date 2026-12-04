@@ -57,7 +57,7 @@ export type PlayerAutoNextComposable = {
 export function usePlayerAutoNext(
     props: PlayerAutoNextRequiredProps,
     isShort: Ref<boolean>,
-    refs: { displayConfig: Ref<boolean>; expandedTitle: Ref<boolean>; displayAttachments: Ref<boolean>; displayRelatedMedia: Ref<boolean> },
+    refs: { displayConfig: Ref<boolean>; expandedTitle: Ref<boolean>; displayAttachments: Ref<boolean> },
     goNext: () => void,
 ): PlayerAutoNextComposable {
     // Translation
@@ -96,7 +96,7 @@ export function usePlayerAutoNext(
         const ms = timerS * 1000;
 
         autoNextTimer.set(() => {
-            if (refs.displayConfig.value || refs.expandedTitle.value || refs.displayAttachments.value || refs.displayRelatedMedia.value) {
+            if (refs.displayConfig.value || refs.expandedTitle.value || refs.displayAttachments.value) {
                 setupAutoNextTimer();
             } else {
                 goNext();
