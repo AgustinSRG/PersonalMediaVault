@@ -182,7 +182,12 @@ func RunHTTPServer(port string, bindAddr string, isTest bool) *mux.Router {
 	apiRouter.HandleFunc("/media/{mid:[0-9]+}/edit/notes", api_setImageNotes).Methods("POST")
 	apiRouter.HandleFunc("/media/{mid:[0-9]+}/edit/description", api_setDescription).Methods("POST")
 	apiRouter.HandleFunc("/media/{mid:[0-9]+}/edit/time_slices", api_editMediaTimelineSplices).Methods("POST")
-	apiRouter.HandleFunc("/media/{mid:[0-9]+}/edit/related", api_editMediaRelated).Methods("POST")
+
+	apiRouter.HandleFunc("/media/{mid:[0-9]+}/related", api_getRelatedMedia).Methods("GET")
+	apiRouter.HandleFunc("/media/{mid:[0-9]+}/related/add", api_relatedMediaAdd).Methods("POST")
+	apiRouter.HandleFunc("/media/{mid:[0-9]+}/related/remove", api_relatedMediaRemove).Methods("POST")
+	apiRouter.HandleFunc("/media/{mid:[0-9]+}/related/move", api_relatedMediaMove).Methods("POST")
+	apiRouter.HandleFunc("/media/{mid:[0-9]+}/related/set", api_relatedMediaSet).Methods("POST")
 
 	apiRouter.HandleFunc("/media/{mid:[0-9]+}/delete", api_deleteMedia).Methods("POST")
 

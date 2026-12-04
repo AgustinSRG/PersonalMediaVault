@@ -933,10 +933,9 @@ paths:
                     name:
                       type: string
                       description: "Name of the time slice"
-              related:
-                type: array
-                items:
-                  $ref: '#/definitions/MediaListItem'
+              has_related:
+                type: boolean
+                description: "True if the media has a non-empty related media list"
 
                 
   "/api/media/{id}/albums":
@@ -1189,48 +1188,6 @@ paths:
       responses:
         400:
           description: Bad request.
-        401:
-          description: Unauthorized (No valid session)
-        403:
-          description: Access denied
-        404:
-          description: Not found
-        200:
-          description: Success
-  
-  "/api/media/{id}/edit/related":
-    post:
-      summary: Changes related media.
-      description: Changes the related media list for a media asset.
-      tags:
-        - media
-      consumes:
-        - application/json
-      produces:
-        - application/json
-      parameters:
-        - in: path
-          name: id
-          required: true
-          type: number
-          format: int64
-          description: Media ID
-        - in: body
-          name: title
-          schema:
-            properties:
-              related:
-                type: array
-                description: List of related media IDs
-                items:
-                  type: number
-                  format: int64
-                  description: "Related media ID"
-      security:
-        - SessionTokenHeader: []
-      responses:
-        400:
-          description: Bad request (Invalid related media list).
         401:
           description: Unauthorized (No valid session)
         403:
@@ -2371,6 +2328,243 @@ paths:
         200:
           description: Success
   
+  "/api/media/{id}/related":
+    get:
+      summary: Gets list of related media
+      description: Gets list of related media, along with the basic metadata of the media itself
+      tags:
+        - media
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: id
+          required: true
+          type: number
+          format: int64
+          description: Media ID
+      security:
+        - SessionTokenHeader: []
+      responses:
+        401:
+          description: Unauthorized (No valid session)
+        404:
+          description: Not found
+        200:
+          description: Ok
+          schema:
+            properties:
+              self:
+                $ref: '#/definitions/MediaListItem'
+              related:
+                type: array
+                items:
+                  $ref: '#/definitions/MediaListItem'
+
+  "/api/media/{id}/related/set":
+    post:
+      summary: Set related media list
+      description: Sets related media list
+      tags:
+        - media
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: id
+          required: true
+          type: number
+          format: int64
+          description: Media ID
+        - in: body
+          name: List of media Ids
+          schema:
+            properties:
+              list:
+                type: array
+                description: List of media Ids, in order
+                items:
+                  type: number
+                  format: int64
+                  description: Media ID
+      security:
+        - SessionTokenHeader: []
+      responses:
+        400:
+          description: Bad request.
+          schema:
+            properties:
+              code:
+                type: string
+                description: >
+                  Error code:
+                    * INVALID_LIST - Invalid media ID list
+                    * MAX_SIZE_REACHED - The list has more than 256 elements
+                enum:
+                  - INVALID_LIST
+                  - MAX_SIZE_REACHED
+              message:
+                type: string
+                description: "Error message"
+                example: "Error message"
+        401:
+          description: Unauthorized (No valid session)
+        403:
+          description: Access denied
+        404:
+          description: Not found
+        200:
+          description: Success
+  
+  "/api/media/{id}/related/add":
+    post:
+      summary: Adds media to the related media list
+      description: Adds media to the related media list
+      tags:
+        - media
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: id
+          required: true
+          type: number
+          format: int64
+          description: Media ID
+        - in: body
+          name: Media ID
+          schema:
+            properties:
+              media_id:
+                type: number
+                format: int64
+                description: Media ID
+      security:
+        - SessionTokenHeader: []
+      responses:
+        400:
+          description: Bad request.
+          schema:
+            properties:
+              code:
+                type: string
+                description: >
+                  Error code:
+                    * MAX_SIZE_REACHED - The list has more than 256 elements
+                enum:
+                  - MAX_SIZE_REACHED
+              message:
+                type: string
+                description: "Error message"
+                example: "Error message"
+        401:
+          description: Unauthorized (No valid session)
+        403:
+          description: Access denied
+        404:
+          description: Not found
+        200:
+          description: Success
+          
+  "/api/media/{id}/related/remove":
+    post:
+      summary: Removes media from related media list
+      description: Removes media from related media list
+      tags:
+        - media
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: id
+          required: true
+          type: number
+          format: int64
+          description: Media ID
+        - in: body
+          name: Media ID
+          schema:
+            properties:
+              media_id:
+                type: number
+                format: int64
+                description: Media ID
+      security:
+        - SessionTokenHeader: []
+      responses:
+        401:
+          description: Unauthorized (No valid session)
+        403:
+          description: Access denied
+        404:
+          description: Not found
+        200:
+          description: Success
+
+  "/api/media/{id}/related/move":
+    post:
+      summary: Moves media in related media list
+      description: Moves a media asset to another position in the related media list
+      tags:
+        - media
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: id
+          required: true
+          type: number
+          format: int64
+          description: Media ID
+        - in: body
+          name: Media ID
+          schema:
+            properties:
+              media_id:
+                type: number
+                format: int64
+                description: Media ID
+              position:
+                type: number
+                format: int32
+                description: New position in the list for the media
+      security:
+        - SessionTokenHeader: []
+      responses:
+        400:
+          description: Bad request.
+          schema:
+            properties:
+              code:
+                type: string
+                description: >
+                  Error code:
+                    * MAX_SIZE_REACHED - The list has more than 256 elements
+                enum:
+                  - MAX_SIZE_REACHED
+              message:
+                type: string
+                description: "Error message"
+                example: "Error message"
+        401:
+          description: Unauthorized (No valid session)
+        403:
+          description: Access denied
+        404:
+          description: Not found
+        200:
+          description: Success
+
   "/api/tags":
     get:
       summary: Get tags
@@ -3093,9 +3287,9 @@ paths:
           type: number
           format: int64
           name: id
-          description: Album list
+          description: Album ID
         - in: body
-          name: Album name
+          name: Album media list
           schema:
             properties:
               list:
