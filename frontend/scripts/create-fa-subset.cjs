@@ -3,10 +3,9 @@
 
 "use strict";
 
-const Font = require("fonteditor-core").Font;
+const { Font, woff2 } = require("fonteditor-core");
 const FS = require("fs");
 const Path = require("path");
-const ttf2woff2 = require("ttf2woff2").default;
 
 const FA_VERSION = "6.0.0";
 
@@ -111,7 +110,7 @@ function getAffectedClassesFromCssRule(css) {
     return result;
 }
 
-function main() {
+async function main() {
     console.log("Detecting font-awesome usages...");
 
     const filesToCheck = scanDirectories(Path.resolve(__dirname, "..", "src"));
@@ -238,6 +237,8 @@ function main() {
 
     console.log("Encoding to Woff2...");
 
+    await woff2.init();
+
     const resultFontFiles = FS.readdirSync(Path.resolve(__dirname, "..", "src", "assets"));
 
     for (let fontFile of resultFontFiles) {
@@ -249,7 +250,7 @@ function main() {
 
         const inputData = FS.readFileSync(Path.resolve(__dirname, "..", "src", "assets", fontFile));
 
-        FS.writeFileSync(Path.resolve(__dirname, "..", "src", "assets", woff2File), ttf2woff2(inputData));
+        FS.writeFileSync(Path.resolve(__dirname, "..", "src", "assets", woff2File), woff2.encode(inputData));
     }
 
     console.log("DONE!");

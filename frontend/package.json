@@ -39,12 +39,11 @@
         "vue-tsc": "3.2.5"
     },
     "overrides": {
-        "minimatch": "11.0.4",
+        "minimatch": "11.0.10",
         "serialize-javascript": "7.1.4",
-        "glob": "14.0.3"
+        "glob": "15.0.2"
     },
     "optionalDependencies": {
-        "fonteditor-core": "2.6.3",
-        "ttf2woff2": "8.0.0"
+        "fonteditor-core": "2.6.3"
     }
 }
