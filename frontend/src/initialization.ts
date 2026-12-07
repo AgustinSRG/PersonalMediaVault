@@ -10,6 +10,7 @@ import { initializeAlbums } from "./global-state/albums";
 import { initializeTags } from "./global-state/tags";
 import { initializeAlbum } from "./global-state/album";
 import { initializeMedia } from "./global-state/media";
+import { initializeRelatedMedia } from "./global-state/related-media";
 
 /**
  * Initializes the global state that may need initialization
@@ -32,4 +33,7 @@ export function initializeGlobalState() {
 
     // Initializes loader and state for the current album
     initializeAlbum();
+
+    // Initializes loader and state for the current related media list
+    initializeRelatedMedia();
 }

@@ -21,12 +21,14 @@ import {
     EVENT_NAME_UPLOAD_LIST_ENTRY_PROGRESS,
     EVENT_NAME_UNAUTHORIZED,
 } from "./app-events";
-import { getCurrentAlbumMediaPositionContext, indicateAlbumMetadataChanged, loadAlbumNextPreFetch } from "./album";
+import { getCurrentAlbumMediaPositionContext, indicateAlbumMetadataChanged } from "./album";
 import { getCurrentMediaId, loadCurrentMedia } from "./media";
 import { addGlobalBusyCheck } from "./busy-state";
 import { LOAD_RETRY_DELAY } from "@/constants";
 import { removeExtensionFromFileName } from "@/utils/files";
 import { TAGS_BULK_API_LIMIT } from "@/utils/tags-bulk";
+import { loadAlbumNextPreFetch, loadRelatedMediaNextPreFetch } from "./next-pre-fetch";
+import { getRelatedMediaPositionContext } from "./related-media";
 
 /**
  * Max number of uploads in the completed lists (ready, error)
@@ -487,6 +489,12 @@ function onUploadEntryReady(m: UploadEntry) {
 
     if (albumMediaPositionContext.next && albumMediaPositionContext.next.id === m.mid) {
         loadAlbumNextPreFetch();
+    }
+
+    const relatedMediaPositionContext = getRelatedMediaPositionContext();
+
+    if (relatedMediaPositionContext.next && relatedMediaPositionContext.next.id === m.mid) {
+        loadRelatedMediaNextPreFetch();
     }
 
     if (m.album !== -1) {

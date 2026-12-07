@@ -2,7 +2,7 @@
 
 "use strict";
 
-import type { Album, MediaData } from "@/api/models";
+import type { Album, MediaData, MediaListItem } from "@/api/models";
 import { type AlbumListItemMin } from "@/api/models";
 import { type SnackBarPosition } from "./snack-bar";
 import type { ColorThemeName } from "../local-storage/app-preferences";
@@ -259,6 +259,21 @@ export const EVENT_NAME_TAGS_EDITOR_CLIPBOARD_CHANGED = "tags-editor-clipboard-c
  * Event triggered when the player volume multiplier gets updated by the user
  */
 export const EVENT_NAME_VOLUME_MULTIPLIER_UPDATED = "player-volume-multiplier-updated";
+
+/**
+ * Event triggered when the loading status for the current related media list changes
+ */
+export const EVENT_NAME_RELATED_MEDIA_LOADING = "related-media-loading";
+
+/**
+ * Event triggered when the current related media list is updated
+ */
+export const EVENT_NAME_RELATED_MEDIA_UPDATED = "related-media-update";
+
+/**
+ * Event triggered when the current media position in the current related media list is updated
+ */
+export const EVENT_NAME_RELATED_MEDIA_POSITION_UPDATED = "related-media-pos-update";
 
 /**
  * Mapping of App events
@@ -552,6 +567,24 @@ export type AppEventsMap = {
      * @param multiplier The multiplier
      */
     [EVENT_NAME_VOLUME_MULTIPLIER_UPDATED]: (mid: number, multiplier: number) => void;
+
+    /**
+     * Event triggered when the loading status for the current related media list changes
+     * @param loading True if the related media list is loading
+     */
+    [EVENT_NAME_RELATED_MEDIA_LOADING]: (loading: boolean) => void;
+
+    /**
+     * Event triggered when the current related media list is updated
+     * @param self Self basic metadata
+     * @param related List of related media
+     */
+    [EVENT_NAME_RELATED_MEDIA_UPDATED]: (self: MediaListItem | null, related?: MediaListItem[]) => void;
+
+    /**
+     * Event triggered when the current media position in the current related media list is updated
+     */
+    [EVENT_NAME_RELATED_MEDIA_POSITION_UPDATED]: (context: Readonly<AlbumMediaPositionContext>) => void;
 };
 
 /**

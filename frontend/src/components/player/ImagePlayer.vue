@@ -220,8 +220,8 @@ import { positionEventFromMouseEvent } from "@/utils/position-event";
 import { onDocumentEvent } from "@/composables/on-document-event";
 import { usePlayerCommonControls } from "@/composables/use-player-common-controls";
 import { usePlayerAutoNext } from "@/composables/use-player-auto-next";
-import { getAlbumNextPrefetchData } from "@/global-state/album";
 import { isPlayerVisible } from "@/global-state/navigation";
+import { getNextPrefetchData } from "@/global-state/next-pre-fetch.ts";
 
 const PlayerContextMenu = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerContextMenu.vue"),
@@ -1167,7 +1167,7 @@ useGlobalKeyboardHandler((event: KeyboardEvent) => {
  * Called to pre-fetch the next image in an album, for faster load times
  */
 const onAlbumPrefetch = () => {
-    const nextMediaData = getAlbumNextPrefetchData();
+    const nextMediaData = getNextPrefetchData();
 
     if (nextMediaData && nextMediaData.type === MEDIA_TYPE_IMAGE) {
         if (currentResolution.value < 0) {

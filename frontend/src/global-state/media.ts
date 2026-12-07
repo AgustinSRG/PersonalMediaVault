@@ -15,11 +15,11 @@ import {
 } from "./app-events";
 import type { MediaData, MediaListItem } from "@/api/models";
 import { apiMediaGetMedia } from "@/api/api-media";
-import { checkAlbumNextPrefetch } from "./album";
 import { getUniqueStringId } from "@/utils/unique-id";
 import { LOAD_RETRY_DELAY } from "@/constants";
 import { isVaultLocked } from "./auth";
 import { getNavigationStatus } from "./navigation";
+import { checkNextPrefetch } from "./next-pre-fetch";
 
 /**
  * Min duration in seconds to use auto-next, instead of next-end
@@ -111,7 +111,7 @@ export function loadCurrentMedia() {
         return;
     }
 
-    if (checkAlbumNextPrefetch()) {
+    if (checkNextPrefetch()) {
         return; // Pre-fetch
     }
 

@@ -4,9 +4,8 @@
 
 import { makeNamedApiRequest, abortNamedApiRequest } from "@asanrom/request-browser";
 import { setNamedTimeout, clearNamedTimeout } from "@/utils/named-timeouts";
-import type { Album, MediaData, MediaListItem } from "@/api/models";
+import type { Album, MediaListItem } from "@/api/models";
 import { apiAlbumsGetAlbum } from "@/api/api-albums";
-import { apiMediaGetMedia } from "@/api/api-media";
 import {
     addAppEventListener,
     emitAppEvent,
@@ -16,16 +15,16 @@ import {
     EVENT_NAME_CURRENT_ALBUM_LOADING,
     EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED,
     EVENT_NAME_CURRENT_ALBUM_UPDATED,
-    EVENT_NAME_NEXT_PRE_FETCH,
     EVENT_NAME_UNAUTHORIZED,
 } from "./app-events";
 import { getUniqueStringId } from "@/utils/unique-id";
-import { getCurrentMediaId, provideCurrentMediaData } from "./media";
 import { setCachedAlbumPosition } from "./album-position-cache";
 import { refreshAlbumsList } from "./albums";
 import { LOAD_RETRY_DELAY } from "@/constants";
 import { isVaultLocked } from "./auth";
 import { getNavigationStatus, navigationClickOnAlbumWithList, navigationCloseAlbum, navigationUpdateURL } from "./navigation";
+import { loadAlbumNextPreFetch } from "./next-pre-fetch";
+import { getRandomListJump } from "@/utils/random";
 
 /**
  * State of the current album
@@ -296,11 +295,7 @@ export function updateAlbumMediaPositionStatus() {
 
     if (mediaPos >= 0) {
         if (AlbumMediaPositionStatus.random) {
-            let randomIndex = Math.floor(Math.random() * (CurrentAlbumState.data.list.length - 1));
-
-            if (randomIndex >= mediaPos) {
-                randomIndex++;
-            }
+            const randomIndex = getRandomListJump(mediaPos, CurrentAlbumState.data.list.length);
 
             AlbumMediaPositionStatus.prev = null;
             AlbumMediaPositionStatus.next = CurrentAlbumState.data.list[randomIndex] || null;
@@ -332,6 +327,7 @@ export function updateAlbumMediaPositionStatus() {
     setCachedAlbumPosition(CurrentAlbumState.data.id, AlbumMediaPositionStatus.pos);
 
     emitAppEvent(EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED, AlbumMediaPositionStatus);
+
     loadAlbumNextPreFetch();
 }
 
@@ -361,107 +357,6 @@ export function albumToggleRandom(): boolean {
     updateAlbumMediaPositionStatus();
 
     return AlbumMediaPositionStatus.random;
-}
-
-/**
- * State for pre-fetching the next media of the album
- */
-const AlbumNextPrefetchState = {
-    /**
-     * Is the next element available for pre-fetch?
-     */
-    available: false,
-
-    /**
-     * Is the pre-fetch element being loaded?
-     */
-    loading: false,
-
-    /**
-     * Pre-fetched data
-     */
-    data: null as MediaData | null,
-};
-
-/**
- * Gets the media data of the next element in the album (pe-fetched)
- * @returns The metadata or null
- */
-export function getAlbumNextPrefetchData(): MediaData | null {
-    return AlbumNextPrefetchState.data;
-}
-
-// Request ID for pre-fetch
-const REQUEST_ID_NEXT_PRE_FETCH = getUniqueStringId();
-
-/**
- * Pre-fetches the next media element for faster transition
- */
-export function loadAlbumNextPreFetch() {
-    if (AlbumMediaPositionStatus.next === null || AlbumMediaPositionStatus.next.id === getCurrentMediaId()) {
-        clearNamedTimeout(REQUEST_ID_NEXT_PRE_FETCH);
-        abortNamedApiRequest(REQUEST_ID_NEXT_PRE_FETCH);
-
-        AlbumNextPrefetchState.data = null;
-        AlbumNextPrefetchState.loading = false;
-        AlbumNextPrefetchState.available = false;
-        emitAppEvent(EVENT_NAME_NEXT_PRE_FETCH);
-        return;
-    }
-
-    AlbumNextPrefetchState.data = null;
-    AlbumNextPrefetchState.loading = true;
-    AlbumNextPrefetchState.available = false;
-
-    if (isVaultLocked()) {
-        return; // Vault is locked
-    }
-
-    const mediaId = AlbumMediaPositionStatus.next.id;
-
-    clearNamedTimeout(REQUEST_ID_NEXT_PRE_FETCH);
-    makeNamedApiRequest(REQUEST_ID_NEXT_PRE_FETCH, apiMediaGetMedia(mediaId))
-        .onSuccess((media) => {
-            AlbumNextPrefetchState.data = media;
-            AlbumNextPrefetchState.loading = false;
-            AlbumNextPrefetchState.available = true;
-            emitAppEvent(EVENT_NAME_NEXT_PRE_FETCH);
-        })
-        .onRequestError((err, handleErr) => {
-            handleErr(err, {
-                unauthorized: () => {
-                    emitAppEvent(EVENT_NAME_UNAUTHORIZED);
-                },
-                notFound: () => {
-                    AlbumNextPrefetchState.data = null;
-                    AlbumNextPrefetchState.loading = false;
-                    AlbumNextPrefetchState.available = true;
-                    emitAppEvent(EVENT_NAME_NEXT_PRE_FETCH);
-                },
-                temporalError: () => {
-                    // Retry
-                    setNamedTimeout(REQUEST_ID_NEXT_PRE_FETCH, LOAD_RETRY_DELAY, loadAlbumNextPreFetch);
-                },
-            });
-        })
-        .onUnexpectedError((err) => {
-            console.error(err);
-            // Retry
-            setNamedTimeout(REQUEST_ID_NEXT_PRE_FETCH, LOAD_RETRY_DELAY, loadAlbumNextPreFetch);
-        });
-}
-
-/**
- * Checks if pre-fetch is available
- * @returns True if the pre-fetched data was set, so no load is needed
- */
-export function checkAlbumNextPrefetch(): boolean {
-    if (AlbumNextPrefetchState.available && AlbumNextPrefetchState.data && AlbumNextPrefetchState.data.id === getCurrentMediaId()) {
-        provideCurrentMediaData(AlbumNextPrefetchState.data);
-        return true;
-    } else {
-        return false;
-    }
 }
 
 /**

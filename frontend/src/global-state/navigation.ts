@@ -13,7 +13,7 @@ import { getCachedAlbumPosition } from "./album-position-cache";
 /**
  * Layout mode
  */
-export type NavigationStatusLayout = "initial" | "album" | "media" | "media-split";
+export type NavigationStatusLayout = "initial" | "album" | "related-media" | "media" | "media-split";
 
 /**
  * Focus target
@@ -80,6 +80,11 @@ export type NavigationStatus = {
     album: number;
 
     /**
+     * Related media ID
+     */
+    relatedMediaId: number;
+
+    /**
      * Current home page group
      */
     homePageGroup: number;
@@ -135,6 +140,11 @@ const NavigationState: NavigationStatus = {
     album: -1,
 
     /**
+     * Related media ID
+     */
+    relatedMediaId: -1,
+
+    /**
      * Current home page group
      */
     homePageGroup: -1,
@@ -155,6 +165,7 @@ export function getNavigationStatus(): Readonly<NavigationStatus> {
 export function isPlayerVisible(): boolean {
     switch (NavigationState.layout) {
         case "album":
+        case "related-media":
         case "media-split":
         case "media":
             return true;
@@ -208,6 +219,19 @@ function loadUrlParams() {
         NavigationState.album = -1;
     }
 
+    const relatedMediaStr = getParameterByName("rmi");
+    if (relatedMediaStr) {
+        const relatedMediaId = parseInt(relatedMediaStr);
+
+        if (!isNaN(relatedMediaId) && relatedMediaId >= 0) {
+            NavigationState.relatedMediaId = relatedMediaId;
+        } else {
+            NavigationState.relatedMediaId = -1;
+        }
+    } else {
+        NavigationState.relatedMediaId = -1;
+    }
+
     const page = getParameterByName("page") as NavigationStatusPage;
 
     if (page && PAGE_LIST.includes(page)) {
@@ -258,7 +282,10 @@ function loadUrlParams() {
  */
 function updateLayout() {
     if (NavigationState.media >= 0) {
-        if (NavigationState.album >= 0) {
+        if (NavigationState.relatedMediaId >= 0) {
+            // Media with related media list
+            NavigationState.layout = "related-media";
+        } else if (NavigationState.album >= 0) {
             // Media with album list
             NavigationState.layout = "album";
         } else if (NavigationState.listSplitMode) {
@@ -268,6 +295,8 @@ function updateLayout() {
             // Media alone
             NavigationState.layout = "media";
         }
+    } else if (NavigationState.relatedMediaId >= 0) {
+        NavigationState.layout = "related-media";
     } else if (NavigationState.album >= 0) {
         NavigationState.layout = "album";
     } else {
@@ -285,6 +314,10 @@ function getCurrentUrl(): string {
 
     if (NavigationState.media >= 0) {
         params["media"] = NavigationState.media + "";
+    }
+
+    if (NavigationState.relatedMediaId >= 0) {
+        params["rmi"] = NavigationState.relatedMediaId + "";
     }
 
     if (NavigationState.album >= 0) {
@@ -380,6 +413,7 @@ export function navigationGoToPage(page: NavigationStatusPage, searchParams?: st
             NavigationState.randomSeed = Date.now();
         }
 
+        NavigationState.relatedMediaId = -1;
         NavigationState.album = -1;
 
         NavigationState.homePageGroup = -1;
@@ -421,6 +455,7 @@ export function navigationGoToPageConditionalSplit(page: NavigationStatusPage, s
             NavigationState.listSplitMode = false;
         }
 
+        NavigationState.relatedMediaId = -1;
         NavigationState.album = -1;
 
         NavigationState.searchParams = searchParams || "";
@@ -438,6 +473,7 @@ export function navigationGoToPageConditionalSplit(page: NavigationStatusPage, s
  */
 export function navigationExpandPage() {
     tryPreventableExit(() => {
+        NavigationState.relatedMediaId = -1;
         NavigationState.album = -1;
         NavigationState.media = -1;
         NavigationState.homePageGroup = -1;
@@ -457,6 +493,10 @@ export function navigationExpandPage() {
 export function navigationOnDeleteMedia(id: number) {
     NavigationState.media = -1;
     NavigationState.homePageGroup = -1;
+
+    if (id === NavigationState.relatedMediaId) {
+        NavigationState.relatedMediaId = -1;
+    }
 
     updateLayout();
 
@@ -496,6 +536,7 @@ export function navigationGoToSearch(search: string, forced?: boolean) {
             NavigationState.listSplitMode = true;
         }
 
+        NavigationState.relatedMediaId = -1;
         NavigationState.album = -1;
 
         NavigationState.searchParams = "";
@@ -555,10 +596,28 @@ export function navigationClickOnAlbum(albumId: number) {
     tryPreventableExit(() => {
         NavigationState.album = albumId;
         NavigationState.media = -1;
+        NavigationState.relatedMediaId = -1;
         NavigationState.homePageGroup = -1;
         NavigationState.page = "home";
 
         NavigationState.listSplitMode = false;
+
+        updateLayout();
+
+        NavigationState.focus = "left";
+
+        onStatusUpdate();
+    });
+}
+
+/**
+ * Navigates to related media
+ * @param relatedMediaId The related media ID ID
+ */
+export function navigationGoToRelatedMedia(relatedMediaId: number) {
+    tryPreventableExit(() => {
+        NavigationState.media = relatedMediaId;
+        NavigationState.relatedMediaId = relatedMediaId;
 
         updateLayout();
 
@@ -659,6 +718,17 @@ export function navigationCloseAlbum() {
 }
 
 /**
+ * Closes the related media
+ */
+export function navigationCloseRelatedMedia() {
+    NavigationState.focus = "left";
+    NavigationState.relatedMediaId = -1;
+
+    updateLayout();
+    onStatusUpdate();
+}
+
+/**
  * Changes search parameters
  * @param params The new params to set
  * @param replaceState Replace the current state
@@ -677,6 +747,7 @@ export function navigationGoFindMedia(textSearch: string) {
     tryPreventableExit(() => {
         NavigationState.page = "search";
 
+        NavigationState.relatedMediaId = -1;
         NavigationState.album = -1;
 
         NavigationState.homePageGroup = -1;
