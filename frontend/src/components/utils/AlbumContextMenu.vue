@@ -49,7 +49,7 @@
             {{ $t("Change position") }}
         </div>
         <div tabindex="0" class="album-body-item-options-menu-btn" @keydown="clickOnEnter" @click="removeMedia">
-            <i class="fas fa-trash-alt"></i> {{ $t("Remove from the album") }}
+            <i class="fas fa-trash-alt"></i> {{ $t("Remove from the list") }}
         </div>
     </div>
 </template>

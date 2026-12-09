@@ -42,11 +42,10 @@
 <script setup lang="ts">
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { useI18n } from "@/composables/use-i18n";
-import { getCurrentAlbumMediaPositionContext } from "@/global-state/album";
+import { usePrevNext } from "@/composables/use-prev-next";
 import {
     emitAppEvent,
     EVENT_NAME_NAV_STATUS_CHANGED,
-    EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED,
     EVENT_NAME_GO_NEXT,
     EVENT_NAME_GO_PREV,
     EVENT_NAME_PAGE_MEDIA_NAV_UPDATE,
@@ -66,17 +65,8 @@ onApplicationEvent(EVENT_NAME_NAV_STATUS_CHANGED, (navStatus) => {
     focus.value = navStatus.focus;
 });
 
-// Initial album media position context
-const initialAlbumMediaPositionContext = getCurrentAlbumMediaPositionContext();
-
-// Previous and next element in album
-const prev = ref(initialAlbumMediaPositionContext.prev);
-const next = ref(initialAlbumMediaPositionContext.next);
-
-onApplicationEvent(EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED, (ctx) => {
-    prev.value = ctx.prev;
-    next.value = ctx.next;
-});
+// Previous and next element
+const { prev, next } = usePrevNext();
 
 // Previous and next element in page
 const hasPagePrev = ref(getPageHasPrevGlobalState());

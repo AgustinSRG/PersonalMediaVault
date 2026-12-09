@@ -6,7 +6,7 @@
             'light-theme': theme !== 'dark',
             'dark-theme': theme === 'dark',
             'layout-initial': layout === 'initial',
-            'layout-album': layout === 'album',
+            'layout-album': layout === 'album' || layout === 'related-media',
             'layout-media-split': layout === 'media-split',
             'layout-media': layout === 'media',
             'sidebar-hidden': !displaySidebar,
@@ -25,14 +25,17 @@
             @menu-focus="openSideBar"
             @help="showHelp"
         ></TopBar>
+
         <PlayerContainer
-            v-if="layout === 'media-split' || layout === 'media' || layout === 'album'"
+            v-if="layout === 'media-split' || layout === 'media' || layout === 'album' || layout === 'related-media'"
             :display-upload="displayUpload"
         ></PlayerContainer>
-        <PageContent v-if="layout === 'initial' || layout === 'media-split'" :min="layout === 'media-split'"></PageContent>
-        <AlbumContainer v-if="layout === 'album'" v-model:display-upload="displayUpload"></AlbumContainer>
 
-        <BottomBar v-if="layout === 'media-split' || layout === 'album'"></BottomBar>
+        <PageContent v-if="layout === 'initial' || layout === 'media-split'" :min="layout === 'media-split'"></PageContent>
+        <RelatedMediaContainer v-else-if="layout === 'related-media'" v-model:display-upload="displayUpload"></RelatedMediaContainer>
+        <AlbumContainer v-else-if="layout === 'album'" v-model:display-upload="displayUpload"></AlbumContainer>
+
+        <BottomBar v-if="layout === 'media-split' || layout === 'album' || layout === 'related-media'"></BottomBar>
         <div class="sidebar-float-overlay" :class="{ hidden: !displaySidebar }" @click="hideSidebar"></div>
 
         <VaultSettingsDropdown
@@ -128,6 +131,12 @@ import { getNavigationStatus } from "@/global-state/navigation";
 const PlayerContainer = defineAsyncComponent({
     loader: () => import("@/components/layout/PlayerContainer.vue"),
     loadingComponent: PlayerContainerLoader,
+    delay: LOADER_DISPLAY_DELAY,
+});
+
+const RelatedMediaContainer = defineAsyncComponent({
+    loader: () => import("@/components/layout/RelatedMediaContainer.vue"),
+    loadingComponent: AlbumContainerLoader,
     delay: LOADER_DISPLAY_DELAY,
 });
 
@@ -501,6 +510,7 @@ const skipToMainContent = (event?: Event) => {
         case "media":
         case "media-split":
         case "album":
+        case "related-media":
             skipTo = container.value?.querySelector(".player-container");
             break;
         default:

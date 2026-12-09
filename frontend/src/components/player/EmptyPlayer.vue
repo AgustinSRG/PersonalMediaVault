@@ -56,6 +56,7 @@
             :shown="true"
             :fullscreen="fullscreen"
             :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
         ></PlayerTopBar>
     </div>
 </template>
@@ -125,6 +126,11 @@ const props = defineProps({
      * True if media is in album
      */
     inAlbum: Boolean,
+
+    /**
+     * True if the media is in related media
+     */
+    inRelatedMedia: Boolean,
 
     /**
      * Has next element i n page?

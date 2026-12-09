@@ -133,6 +133,7 @@
             v-model:background="background"
             :r-tick="internalTick"
             :metadata="metadata"
+            :in-media-list="inAlbum || inRelatedMedia"
             @update:resolution="onResolutionUpdated"
             @update:background="onBackgroundChanged"
             @update-auto-next="setupAutoNextTimer"
@@ -159,6 +160,7 @@
             :shown="showControls"
             :fullscreen="fullscreen"
             :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
             @click-player="clickControls"
         ></PlayerTopBar>
 
@@ -175,6 +177,7 @@
             :url="imageURL"
             :title="title"
             :has-description="hasDescription"
+            :has-related-media="hasRelatedMedia"
             @update:fit="onUserFitUpdated"
             @stats="openStats"
             @open-tags="openTags"
@@ -329,6 +332,11 @@ const props = defineProps({
      * True if media is in album
      */
     inAlbum: Boolean,
+
+    /**
+     * True if the media is in related media
+     */
+    inRelatedMedia: Boolean,
 
     /**
      * Has next element i n page?

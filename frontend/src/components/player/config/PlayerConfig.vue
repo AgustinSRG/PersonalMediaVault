@@ -56,7 +56,7 @@
                 </td>
             </tr>
 
-            <tr v-if="mediaHasDuration && !isShort && !inAlbum">
+            <tr v-if="mediaHasDuration && !isShort && !inMediaList">
                 <td>
                     <i class="fas fa-clock icon-config"></i>
                     <b v-if="isVideo">{{ $t("Wait after video ends") }}</b>
@@ -424,9 +424,9 @@ const props = defineProps({
     isShort: Boolean,
 
     /**
-     * True if the media is being played in an album
+     * True if the media is being played in an album or related media list
      */
-    inAlbum: Boolean,
+    inMediaList: Boolean,
 
     /**
      * Reload tick.

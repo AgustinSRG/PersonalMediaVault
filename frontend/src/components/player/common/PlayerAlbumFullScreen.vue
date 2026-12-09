@@ -105,7 +105,7 @@ const albumName = ref(initialAlbumData ? initialAlbumData.name : "");
 const albumListLength = ref(initialAlbumData ? initialAlbumData.list.length : 0);
 
 // List of album items
-const albumList = ref<PositionedMediaListItem[]>();
+const albumList = ref<PositionedMediaListItem[]>([]);
 
 // Loading status
 const loading = ref(isCurrentAlbumLoading());

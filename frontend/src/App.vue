@@ -176,6 +176,7 @@ onApplicationEvent(EVENT_NAME_UPLOAD_LIST_ENTRY_ERROR, (m: UploadEntryMin) => {
 /* Content */
 
 @import "@/style/content/albums.css";
+@import "@/style/content/related-media.css";
 @import "@/style/content/media-results.css";
 @import "@/style/content/media-tags.css";
 @import "@/style/content/page.css";

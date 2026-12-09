@@ -88,6 +88,9 @@ export type FrontendUrlStatusParams = {
     // Current album
     album?: number | string;
 
+    // Related media ID
+    rmi?: number | string;
+
     // Current page
     page?: NavigationStatusPage;
 

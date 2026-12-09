@@ -186,7 +186,7 @@
             :r-tick="internalTick"
             :metadata="metadata"
             :is-short="isShort"
-            :in-album="inAlbum"
+            :in-media-list="inAlbum || inRelatedMedia"
             :volume="volume"
             @update:loop="() => $emit('force-loop', loop)"
             @update:anim-colors="onUpdateAnimColors"
@@ -218,6 +218,7 @@
             :shown="showControls && userControls"
             :fullscreen="fullscreen"
             :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
             @update:expanded="onTopBarExpand"
             @click-player="clickControls"
         ></PlayerTopBar>
@@ -236,6 +237,7 @@
             :url="audioURL"
             :title="title"
             :has-description="hasDescription"
+            :has-related-media="hasRelatedMedia"
             :has-slices="timeSlices && timeSlices.length > 0"
             :is-short="isShort"
             @update:loop="() => $emit('force-loop', loop)"
@@ -408,6 +410,11 @@ const props = defineProps({
      * True if media is in album
      */
     inAlbum: Boolean,
+
+    /**
+     * True if the media is in related media
+     */
+    inRelatedMedia: Boolean,
 
     /**
      * Has next element in page?

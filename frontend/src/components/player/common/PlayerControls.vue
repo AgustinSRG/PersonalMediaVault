@@ -112,6 +112,7 @@
                 class="player-btn player-btn-hide-mobile player-settings-no-trap"
                 @mouseenter="enterTooltip('related-media')"
                 @mouseleave="leaveTooltip('related-media')"
+                @click="goToRelatedMedia"
             >
                 <i class="fas fa-photo-film"></i>
             </button>
@@ -175,6 +176,8 @@
 <script setup lang="ts">
 import type { MediaListItem } from "@/api/models";
 import { useI18n } from "@/composables/use-i18n";
+import { getCurrentMediaId } from "@/global-state/media";
+import { navigationGoToRelatedMedia } from "@/global-state/navigation";
 import { stopPropagationEvent } from "@/utils/events";
 import type { HelpTooltipType } from "@/utils/player-tooltip";
 import type { PropType } from "vue";
@@ -408,6 +411,13 @@ const showAttachments = (e: Event) => {
     e.stopPropagation();
 
     emit("open-attachments");
+};
+
+/**
+ * Goes to related media
+ */
+const goToRelatedMedia = () => {
+    navigationGoToRelatedMedia(getCurrentMediaId());
 };
 
 /**

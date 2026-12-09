@@ -10,8 +10,9 @@
             :page-prev="hasPagePrev"
             :page-next="hasPageNext"
             :next="next"
-            :in-album="isInAlbum"
-            :album-loading="albumLoading"
+            :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
+            :album-loading="listLoading"
             :min="minPlayer"
             @go-next="goNext"
             @go-prev="goPrev"
@@ -30,7 +31,8 @@
             :next="next"
             :page-prev="hasPagePrev"
             :page-next="hasPageNext"
-            :in-album="isInAlbum"
+            :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
             :min="minPlayer"
             @go-next="goNext"
             @go-prev="goPrev"
@@ -51,7 +53,8 @@
             :next="next"
             :page-prev="hasPagePrev"
             :page-next="hasPageNext"
-            :in-album="isInAlbum"
+            :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
             :min="minPlayer"
             :loop-forced="loopForced"
             :loop-forced-value="loopForcedValue"
@@ -76,7 +79,8 @@
             :next="next"
             :page-prev="hasPagePrev"
             :page-next="hasPageNext"
-            :in-album="isInAlbum"
+            :in-album="inAlbum"
+            :in-related-media="inRelatedMedia"
             :min="minPlayer"
             :loop-forced="loopForced"
             :loop-forced-value="loopForcedValue"
@@ -101,14 +105,15 @@
 import {
     emitAppEvent,
     EVENT_NAME_CURRENT_ALBUM_LOADING,
-    EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED,
     EVENT_NAME_GO_NEXT,
     EVENT_NAME_GO_PREV,
     EVENT_NAME_MEDIA_LOADING,
     EVENT_NAME_MEDIA_UPDATE,
+    EVENT_NAME_NAV_STATUS_CHANGED,
     EVENT_NAME_PAGE_MEDIA_NAV_UPDATE,
     EVENT_NAME_PAGE_NAV_NEXT,
     EVENT_NAME_PAGE_NAV_PREV,
+    EVENT_NAME_RELATED_MEDIA_LOADING,
 } from "@/global-state/app-events";
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { closeFullscreen } from "@/utils/full-screen";
@@ -120,12 +125,14 @@ import { onApplicationEvent } from "@/composables/on-app-event";
 import { onDocumentEvent } from "@/composables/on-document-event";
 import type { PlayerLoadStatus } from "@/utils/player";
 import { getPageHasNextGlobalState, getPageHasPrevGlobalState } from "@/global-state/pages";
-import { getCurrentAlbumMediaPositionContext, isCurrentAlbumLoading } from "@/global-state/album";
-import { getCurrentMediaData, getCurrentMediaId, isCurrentMediaLoading } from "@/global-state/media";
+import { isCurrentAlbumLoading } from "@/global-state/album";
+import { getCurrentMediaData, getCurrentMediaId, isCurrentMediaLoading, loadCurrentMedia } from "@/global-state/media";
 import { LOADER_DISPLAY_DELAY } from "@/constants";
 import { getNavigationStatus, navigationClickOnMedia } from "@/global-state/navigation";
 import { useTimeout } from "@/composables/use-timeout";
 import type { MediaData } from "@/api/models";
+import { usePrevNext } from "@/composables/use-prev-next.ts";
+import { isRelatedMediaLoading } from "@/global-state/related-media.ts";
 
 const EmptyPlayer = defineAsyncComponent({
     loader: () => import("@/components/player/EmptyPlayer.vue"),
@@ -265,30 +272,29 @@ const status = computed<PlayerLoadStatus>(() => {
     }
 });
 
-// Initial album media position context
-const initialAlbumMediaPositionContext = getCurrentAlbumMediaPositionContext();
-
-// Previous element in the album
-const prev = ref(initialAlbumMediaPositionContext.prev);
-
-// Next element in the album
-const next = ref(initialAlbumMediaPositionContext.next);
+// Previous and next element
+const { prev, next } = usePrevNext();
 
 // Is player coexisting with the album layout?
-const isInAlbum = ref(getNavigationStatus().album >= 0);
+const inAlbum = ref(getNavigationStatus().album >= 0);
 
-onApplicationEvent(EVENT_NAME_CURRENT_ALBUM_MEDIA_POSITION_UPDATED, (ctx) => {
-    prev.value = ctx.prev;
-    next.value = ctx.next;
+// Is player coexisting with the related-media layout?
+const inRelatedMedia = ref(getNavigationStatus().relatedMediaId >= 0);
 
-    isInAlbum.value = getNavigationStatus().album >= 0;
+onApplicationEvent(EVENT_NAME_NAV_STATUS_CHANGED, () => {
+    inAlbum.value = getNavigationStatus().album >= 0;
+    inRelatedMedia.value = getNavigationStatus().relatedMediaId >= 0;
 });
 
 // Is the current album being loaded?
-const albumLoading = ref(isCurrentAlbumLoading());
+const listLoading = ref(isCurrentAlbumLoading() || isRelatedMediaLoading());
 
 onApplicationEvent(EVENT_NAME_CURRENT_ALBUM_LOADING, (l) => {
-    albumLoading.value = l;
+    listLoading.value = l || isRelatedMediaLoading();
+});
+
+onApplicationEvent(EVENT_NAME_RELATED_MEDIA_LOADING, (l) => {
+    listLoading.value = l || isCurrentAlbumLoading();
 });
 
 // Does the media has a previous element within the current page?
@@ -369,7 +375,11 @@ onMounted(() => {
  */
 const goPrev = () => {
     if (prev.value) {
+        const shouldRefresh = prev.value.id === getCurrentMediaId();
         navigationClickOnMedia(prev.value.id, false);
+        if (shouldRefresh) {
+            loadCurrentMedia();
+        }
     } else if (hasPagePrev.value) {
         emitAppEvent(EVENT_NAME_PAGE_NAV_PREV);
     }
@@ -382,7 +392,11 @@ onApplicationEvent(EVENT_NAME_GO_PREV, goPrev);
  */
 const goNext = () => {
     if (next.value) {
+        const shouldRefresh = next.value.id === getCurrentMediaId();
         navigationClickOnMedia(next.value.id, false);
+        if (shouldRefresh) {
+            loadCurrentMedia();
+        }
     } else if (hasPageNext.value) {
         emitAppEvent(EVENT_NAME_PAGE_NAV_NEXT);
     }

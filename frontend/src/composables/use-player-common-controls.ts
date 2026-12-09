@@ -6,6 +6,9 @@ import type { Ref, ShallowRef } from "vue";
 import { onMounted, ref, watch } from "vue";
 import type { MediaData } from "@/api/models";
 import { useUserPermissions } from "./use-user-permissions";
+import { onApplicationEvent } from "./on-app-event";
+import { EVENT_NAME_RELATED_MEDIA_UPDATED } from "@/global-state/app-events";
+import { getRelatedMediaList, getRelatedMediaSelf } from "@/global-state/related-media";
 
 /**
  * Required properties for common controls
@@ -167,6 +170,19 @@ export function usePlayerCommonControls(
     const displayConfig = ref(false);
 
     /**
+     * Checks related media list
+     */
+    const checkLoadedRelatedMedia = () => {
+        const rSelf = getRelatedMediaSelf();
+
+        if (!rSelf || !props.metadata || props.metadata.id !== rSelf.id) {
+            return;
+        }
+
+        hasRelatedMedia.value = getRelatedMediaList().length > 0;
+    };
+
+    /**
      * Called when metadata is updated
      */
     const updateMetadata = () => {
@@ -179,11 +195,14 @@ export function usePlayerCommonControls(
 
         hasDescription.value = !!props.metadata.description_url;
         hasAttachments.value = props.metadata.attachments && props.metadata.attachments.length > 0;
+
         hasRelatedMedia.value = !!props.metadata.has_related;
+        checkLoadedRelatedMedia();
     };
 
     onMounted(updateMetadata);
     watch(() => props.rTick, updateMetadata);
+    onApplicationEvent(EVENT_NAME_RELATED_MEDIA_UPDATED, checkLoadedRelatedMedia);
 
     // Display context menu?
     const contextMenuShown = ref(false);

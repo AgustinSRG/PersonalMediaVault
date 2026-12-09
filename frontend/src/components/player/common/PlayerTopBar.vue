@@ -4,7 +4,7 @@
         class="player-top-bar"
         :class="{
             hidden: !shown,
-            'with-album': inAlbum,
+            'with-album': inAlbum || inRelatedMedia,
             'album-expand': albumExpanded,
             expanded: expanded && !albumExpanded,
             expanding: expanding,
@@ -22,7 +22,12 @@
     >
         <div v-if="!albumExpanded" class="player-title-container">
             <div class="player-title-left">
-                <button type="button" :title="$t('View Album')" class="player-btn" @click="expandAlbum">
+                <button
+                    type="button"
+                    :title="inRelatedMedia ? $t('View related media') : $t('View album')"
+                    class="player-btn"
+                    @click="expandAlbum"
+                >
                     <i class="fas fa-list-ol"></i>
                 </button>
             </div>
@@ -40,7 +45,9 @@
             </div>
         </div>
 
-        <PlayerAlbumFullScreen v-if="albumExpanded" @close="closeAlbum"></PlayerAlbumFullScreen>
+        <PlayerRelatedMediaFullScreen v-if="albumExpanded && inRelatedMedia" @close="closeAlbum"></PlayerRelatedMediaFullScreen>
+        <PlayerAlbumFullScreen v-else-if="albumExpanded" @close="closeAlbum"></PlayerAlbumFullScreen>
+
         <PlayerMediaEditor v-if="expanded" @changed="onEditDone"></PlayerMediaEditor>
     </div>
 </template>
@@ -59,6 +66,10 @@ import { isVaultLocked } from "@/global-state/auth";
 
 const PlayerAlbumFullScreen = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerAlbumFullScreen.vue"),
+});
+
+const PlayerRelatedMediaFullScreen = defineAsyncComponent({
+    loader: () => import("@/components/player/common/PlayerRelatedMediaFullScreen.vue"),
 });
 
 const PlayerMediaEditor = defineAsyncComponent({
@@ -87,6 +98,11 @@ const props = defineProps({
      * Is in album?
      */
     inAlbum: Boolean,
+
+    /**
+     * Is in related media
+     */
+    inRelatedMedia: Boolean,
 
     /**
      * Display the top bar?

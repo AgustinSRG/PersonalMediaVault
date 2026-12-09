@@ -119,6 +119,14 @@
                     <td class="td-right"></td>
                 </tr>
 
+                <tr v-if="hasRelatedMedia || canWrite" class="tr-button" tabindex="0" @click="goToRelatedMedia" @keydown="clickOnEnter">
+                    <td>
+                        <i class="fas fa-photo-film icon-config"></i>
+                        <span class="context-entry-title">{{ $t("Related media") }}</span>
+                    </td>
+                    <td class="td-right"></td>
+                </tr>
+
                 <tr v-if="url" class="tr-button" tabindex="0" @keydown="clickOnEnter" @click="download">
                     <td>
                         <i class="fas fa-download icon-config"></i>
@@ -166,7 +174,7 @@ import { getCurrentMediaId, loadCurrentMedia } from "@/global-state/media";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { EVENT_NAME_AUTH_CHANGED } from "@/global-state/app-events";
 import { getAuthStatus } from "@/global-state/auth";
-import { navigationGoToPage } from "@/global-state/navigation";
+import { navigationGoToPage, navigationGoToRelatedMedia } from "@/global-state/navigation";
 
 // Ref to the container element
 const container = useTemplateRef("container");
@@ -237,6 +245,11 @@ const props = defineProps({
      * Has description?
      */
     hasDescription: Boolean,
+
+    /**
+     * Has related media?
+     */
+    hasRelatedMedia: Boolean,
 });
 
 // Loop
@@ -427,6 +440,14 @@ const showTags = () => {
  */
 const showDescription = () => {
     emit("open-desc");
+    hide();
+};
+
+/**
+ * Goes to related media
+ */
+const goToRelatedMedia = () => {
+    navigationGoToRelatedMedia(getCurrentMediaId());
     hide();
 };
 
