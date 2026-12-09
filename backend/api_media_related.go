@@ -18,10 +18,10 @@ const RELATED_MEDIA_MAX_SIZE = 256
 // API response for related media
 type MediaAPIRelatedResponse struct {
 	// Self list item
-	Self *MediaListAPIItem
+	Self *MediaListAPIItem `json:"self"`
 
 	// Related media
-	Related []*MediaListAPIItem `json:"related"`
+	Related []*MediaListAPIItem `json:"related,omitempty"`
 }
 
 func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
@@ -78,8 +78,18 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 		result.Self.Thumbnail = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ThumbnailAsset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
 	}
 
-	if len(meta.Related) > 0 {
-		result.Related = GetMediaMinInfoList(meta.Related, session, func(relatedMediaId uint64) {
+	finalRelatedMediaList := make([]uint64, 0)
+
+	for _, id := range meta.Related {
+		if id != media_id {
+			finalRelatedMediaList = append(finalRelatedMediaList, id)
+		} else {
+			onDeletedRelatedMediaItem(session, media_id, id)
+		}
+	}
+
+	if len(finalRelatedMediaList) > 0 {
+		result.Related = GetMediaMinInfoList(finalRelatedMediaList, session, func(relatedMediaId uint64) {
 			onDeletedRelatedMediaItem(session, media_id, relatedMediaId)
 		})
 	}
@@ -181,6 +191,11 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		response.WriteHeader(400)
+		return
+	}
+
+	if media_id == p.Id {
+		ReturnAPIError(response, 400, "NOT_SELF_ALLOWED", "Related media list cannot contain the media itself")
 		return
 	}
 
@@ -370,6 +385,11 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	if media_id == p.Id {
+		ReturnAPIError(response, 400, "NOT_SELF_ALLOWED", "Related media list cannot contain the media itself")
+		return
+	}
+
 	media := GetVault().media.AcquireMediaResource(media_id)
 
 	if media == nil {
@@ -422,17 +442,17 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 
 	for _, id := range oldList {
 		if j == position {
-			newRelatedMedia = append(newRelatedMedia, media_id)
+			newRelatedMedia = append(newRelatedMedia, p.Id)
 			j++
 		}
-		if id != media_id {
+		if id != p.Id {
 			newRelatedMedia = append(newRelatedMedia, id)
 			j++
 		}
 	}
 
 	if position >= len(newRelatedMedia) {
-		newRelatedMedia = append(newRelatedMedia, media_id)
+		newRelatedMedia = append(newRelatedMedia, p.Id)
 	}
 
 	meta.Related = newRelatedMedia
