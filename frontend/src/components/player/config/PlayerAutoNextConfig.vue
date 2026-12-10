@@ -6,7 +6,9 @@
                     <i class="fas fa-chevron-left icon-config"></i>
                     <b>{{ $t("Auto next") }}</b>
                 </td>
-                <td class="td-right"></td>
+                <td class="td-right" @click="goToCustomAutoNext">
+                    <a href="#auto-next-custom" @click="goToCustomAutoNext">{{ $t("Custom") }}</a>
+                </td>
             </tr>
             <tr
                 v-for="b in AUTO_NEXT_DELAY_OPTIONS"
@@ -19,6 +21,19 @@
                 <td>
                     <i class="fas fa-check icon-config" :class="{ 'check-uncheck': b !== autoNext }"></i>
                     {{ renderAutoNext(b, $t) }}
+                </td>
+                <td class="td-right"></td>
+            </tr>
+            <tr
+                v-if="!AUTO_NEXT_DELAY_OPTIONS.includes(autoNext)"
+                class="tr-button"
+                tabindex="0"
+                @keydown="clickOnEnter"
+                @click="changeAutoNext(autoNext)"
+            >
+                <td>
+                    <i class="fas fa-check icon-config"></i>
+                    {{ $t("Custom") }}: {{ renderAutoNext(autoNext, $t) }}
                 </td>
                 <td class="td-right"></td>
             </tr>
@@ -40,6 +55,11 @@ const emit = defineEmits<{
      * Users requests to go back
      */
     (e: "go-back"): void;
+
+    /**
+     * Users requests to go to custom auto-next
+     */
+    (e: "go-custom"): void;
 }>();
 
 // Auto-next delay options
@@ -53,6 +73,19 @@ const autoNext = defineModel<number>("autoNext");
  */
 const goBack = () => {
     emit("go-back");
+};
+
+/**
+ * Goes to the custom auto-next page
+ * @param e The click event
+ */
+const goToCustomAutoNext = (e?: Event) => {
+    if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    emit("go-custom");
 };
 
 /**

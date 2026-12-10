@@ -77,7 +77,7 @@ const goBack = () => {
 };
 
 /**
- * Goes to the custom peed page
+ * Goes to the custom scale page
  * @param e The click event
  */
 const goToCustomScale = (e?: Event) => {

@@ -204,7 +204,16 @@
             v-model:auto-next="autoNext"
             @update:auto-next="onAutoNextChanged"
             @go-back="goBack"
+            @go-custom="goPage('auto-next-custom')"
         ></PlayerAutoNextConfig>
+
+        <PlayerAutoNextCustomConfig
+            v-else-if="page === 'auto-next-custom'"
+            v-model:auto-next="autoNext"
+            @update:auto-next="onAutoNextChanged"
+            @go-back="goPage('auto-next')"
+        >
+        </PlayerAutoNextCustomConfig>
 
         <PlayerSpeedConfig
             v-else-if="page === 'speed'"
@@ -333,6 +342,10 @@ import { emitAppEvent, EVENT_NAME_SUBTITLES_CHANGED, EVENT_NAME_VOLUME_MULTIPLIE
 
 const PlayerAutoNextConfig = defineAsyncComponent({
     loader: () => import("./PlayerAutoNextConfig.vue"),
+});
+
+const PlayerAutoNextCustomConfig = defineAsyncComponent({
+    loader: () => import("./PlayerAutoNextCustomConfig.vue"),
 });
 
 const PlayerSpeedConfig = defineAsyncComponent({
@@ -537,6 +550,7 @@ const emit = defineEmits<{
 type PlayerConfigPage =
     | ""
     | "auto-next"
+    | "auto-next-custom"
     | "speed"
     | "speed-custom"
     | "scale"
