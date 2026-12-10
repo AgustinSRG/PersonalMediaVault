@@ -2404,9 +2404,11 @@ paths:
                   Error code:
                     * INVALID_LIST - Invalid media ID list
                     * MAX_SIZE_REACHED - The list has more than 256 elements
+                    * NOT_SELF_ALLOWED - The list cannot contain the media itself
                 enum:
                   - INVALID_LIST
                   - MAX_SIZE_REACHED
+                  - NOT_SELF_ALLOWED
               message:
                 type: string
                 description: "Error message"
@@ -2457,8 +2459,10 @@ paths:
                 description: >
                   Error code:
                     * MAX_SIZE_REACHED - The list has more than 256 elements
+                    * NOT_SELF_ALLOWED - The list cannot contain the media itself
                 enum:
                   - MAX_SIZE_REACHED
+                  - NOT_SELF_ALLOWED
               message:
                 type: string
                 description: "Error message"
@@ -2550,8 +2554,10 @@ paths:
                 description: >
                   Error code:
                     * MAX_SIZE_REACHED - The list has more than 256 elements
+                    * NOT_SELF_ALLOWED - The list cannot contain the media itself
                 enum:
                   - MAX_SIZE_REACHED
+                  - NOT_SELF_ALLOWED
               message:
                 type: string
                 description: "Error message"

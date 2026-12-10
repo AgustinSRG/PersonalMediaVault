@@ -544,6 +544,16 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
+	for _, id := range p.List {
+		if id == media_id {
+			media.CancelWrite()
+			GetVault().media.ReleaseMediaResource(media_id)
+
+			ReturnAPIError(response, 400, "NOT_SELF_ALLOWED", "The related media list cannot contain the media itself")
+			return
+		}
+	}
+
 	meta.Related = AlbumListPruneRepeatedElements(p.List)
 
 	err = media.EndWrite(meta, session.key, false)
