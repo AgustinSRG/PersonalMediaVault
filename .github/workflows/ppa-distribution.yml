@@ -44,11 +44,8 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Protoc
-        uses: arduino/setup-protoc@v3
-
       - name: Install library dependencies
-        run: sudo apt update && sudo apt install libfreetype-dev libfontconfig-dev libssl-dev pkg-config
+        run: sudo apt update && sudo apt install libfreetype-dev libfontconfig-dev libssl-dev pkg-config protobuf-compiler
 
       - name: Install NodeJS
         uses: actions/setup-node@v7
