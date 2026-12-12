@@ -10,7 +10,8 @@ import type { Ref } from "vue";
 import { ref, watch } from "vue";
 import { useGlobalKeyboardHandler } from "./use-global-keyboard-handler";
 import { isVaultLocked } from "@/global-state/auth";
-import { isPlayerVisible } from "@/global-state/navigation";
+import { isPlayerVisible, navigationGoToRelatedMedia } from "@/global-state/navigation";
+import { getCurrentMediaId } from "@/global-state/media";
 
 /**
  * Common player props
@@ -215,6 +216,14 @@ export function usePlayerCommon(props: PlayerCommonProps, emit: PlayerCommonEmit
                     caught = false;
                 } else {
                     toggleFullScreen();
+                }
+                break;
+            case "p":
+            case "P":
+                if (event.altKey || event.shiftKey) {
+                    caught = false;
+                } else {
+                    navigationGoToRelatedMedia(getCurrentMediaId());
                 }
                 break;
             case "PageUp":

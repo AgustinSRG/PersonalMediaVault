@@ -301,6 +301,13 @@
                         </tr>
 
                         <tr>
+                            <td>{{ $t("Go to related media") }}</td>
+                            <td>
+                                <span class="key-shortcut">P</span>
+                            </td>
+                        </tr>
+
+                        <tr>
                             <td>{{ $t("Go to next") }}</td>
                             <td>
                                 <span class="key-shortcut">{{ $t("Shift") }} + {{ $t("Right arrow") }}</span>
