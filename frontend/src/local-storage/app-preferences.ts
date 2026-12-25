@@ -16,6 +16,7 @@ import { clearLocalStorage, fetchFromLocalStorage, fetchFromLocalStorageCache, s
 import type { Album, AlbumListItemMin } from "@/api/models";
 import type { NavigationStatusPage } from "@/global-state/navigation";
 import type { SessionDuration } from "@/api/api-auth";
+import { KeyboardShortcutKey } from "@/global-state/keyboard-shotcuts";
 
 export type ColorThemeName = "light" | "dark";
 
@@ -554,4 +555,73 @@ export function setPreferredSearchModeUnconditional(mode: SearchMode) {
 export function clearSearchPreferences() {
     clearLocalStorage(LS_KEY_SEARCH_MODE);
     clearLocalStorage(LS_KEY_SEARCH_MODE_UC);
+}
+
+const LS_KEY_CUSTOM_KEYBOARD_SHORTCUTS = "app-pref-keyboard-shortcuts";
+
+/**
+ * Gets map of preferred keyboard shortcuts
+ * @returns The map of preferred keyboard shortcuts
+ */
+export function getPreferredKeyboardShortcuts(): Record<string, KeyboardShortcutKey[]> {
+    let shortcuts = fetchFromLocalStorageCache(LS_KEY_CUSTOM_KEYBOARD_SHORTCUTS, {} as Record<string, KeyboardShortcutKey[]>);
+
+    if (!shortcuts || typeof shortcuts !== "object" || Array.isArray(shortcuts)) {
+        shortcuts = {};
+    }
+
+    for (const shortcut of Object.keys(shortcuts)) {
+        const keys = shortcuts[shortcut] as KeyboardShortcutKey[];
+
+        if (keys === null || typeof keys !== "object" || !Array.isArray(keys)) {
+            delete shortcuts[shortcut];
+            continue;
+        }
+
+        shortcuts[shortcut] = keys.filter(key => {
+            if (!key || typeof key !== "object" || Array.isArray(key)) {
+                return false;
+            }
+
+            if (typeof key.key !== "string") {
+                return false;
+            }
+
+            return true;
+        });
+
+        if (shortcuts[shortcut].length === 0) {
+            delete shortcuts[shortcut];
+        }
+    }
+
+    return shortcuts;
+}
+
+/**
+ * Sets preferred keyboard shortcut
+ * @param shortcut The shortcut ID
+ * @param keys The key
+ */
+export function setPreferredKeyboardShortcut(shortcut: string, keys: KeyboardShortcutKey[] | null) {
+    let shortcuts = fetchFromLocalStorageCache(LS_KEY_CUSTOM_KEYBOARD_SHORTCUTS, {} as Record<string, KeyboardShortcutKey[]>);
+
+    if (!shortcuts || typeof shortcuts !== "object" || Array.isArray(shortcuts)) {
+        shortcuts = {};
+    }
+
+    if (!keys) {
+        delete shortcuts[shortcut];
+    } else {
+        shortcuts[shortcut] = keys;
+    }
+
+    saveIntoLocalStorage(LS_KEY_CUSTOM_KEYBOARD_SHORTCUTS, shortcuts);
+}
+
+/**
+ * Clears preferred keyboard shortcuts
+ */
+export function clearPreferredKeyboardShortcuts() {
+    clearLocalStorage(LS_KEY_CUSTOM_KEYBOARD_SHORTCUTS);
 }
