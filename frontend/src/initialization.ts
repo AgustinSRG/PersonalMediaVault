@@ -11,7 +11,7 @@ import { initializeTags } from "./global-state/tags";
 import { initializeAlbum } from "./global-state/album";
 import { initializeMedia } from "./global-state/media";
 import { initializeRelatedMedia } from "./global-state/related-media";
-import { initializeKeyboardShortcuts } from "./global-state/keyboard-shotcuts";
+import { initializeKeyboardShortcuts } from "./global-state/keyboard-shortcuts";
 
 /**
  * Initializes the global state that may need initialization
@@ -19,7 +19,7 @@ import { initializeKeyboardShortcuts } from "./global-state/keyboard-shotcuts";
 export function initializeGlobalState() {
     // Initialize keyboard shortcuts
     initializeKeyboardShortcuts();
-    
+
     // Initialize authentication
     initializeAuthentication();
 

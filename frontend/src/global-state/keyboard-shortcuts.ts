@@ -453,6 +453,9 @@ const KeyboardShortcutsRegistry = {
                         key: "ArrowRight",
                         shift: true,
                     },
+                    {
+                        key: "PageDown",
+                    },
                 ],
             },
             previous: {
@@ -464,6 +467,9 @@ const KeyboardShortcutsRegistry = {
                     {
                         key: "ArrowLeft",
                         shift: true,
+                    },
+                    {
+                        key: "PageUp",
                     },
                 ],
             },
@@ -570,6 +576,11 @@ export type KeyboardShortcutHandler = () => boolean;
  */
 type KeyboardShortcutStatus = {
     /**
+     * ID
+     */
+    id: string;
+
+    /**
      * Group
      */
     group: KeyboardShortcutGroup;
@@ -639,6 +650,7 @@ export function loadKeyboardShortcuts() {
 
             if (!status) {
                 status = {
+                    id: shortcutId,
                     group,
                     defaultConfig,
                     priority: defaultConfig.priority ?? group.priority,
@@ -794,4 +806,183 @@ export function removeKeyboardShortcutHandler(shortcutId: KeyboardShortcutId, ha
             return;
         }
     }
+}
+
+/**
+ * Conflict info
+ */
+export type KeyboardShortcutConflict = {
+    /**
+     * ID
+     */
+    id: KeyboardShortcutId;
+
+    /**
+     * Translated name
+     */
+    name: string;
+};
+
+/**
+ * Detects conflict for a specific shortcut and configured keys
+ * @param shortcutId The shortcut ID
+ * @param keys The keys
+ * @returns The shortcut ID of the conflict, or null
+ */
+export function detectKeyboardShortcutConflict(shortcutId: KeyboardShortcutId, keys: KeyboardShortcutKey[]): KeyboardShortcutId | null {
+    if (keys.length === 0) {
+        return null;
+    }
+
+    const cantConflictSet = new Set<KeyboardShortcutId>();
+
+    for (const oGroup of CONFLICT_OVERRIDES) {
+        if (oGroup.includes(shortcutId)) {
+            for (const id of oGroup) {
+                if (id !== shortcutId) {
+                    cantConflictSet.add(id);
+                }
+            }
+        }
+    }
+
+    for (const key of keys) {
+        const keyUpper = key.key.toUpperCase();
+
+        const shortcutList = KS_STATE.fastAccess.get(keyUpper);
+
+        if (!shortcutList) {
+            continue;
+        }
+
+        for (const shortcut of shortcutList) {
+            if (shortcut.id === shortcutId || cantConflictSet.has(shortcut.id as KeyboardShortcutId)) {
+                continue;
+            }
+
+            for (const otherKey of shortcut.keys) {
+                if (otherKey.key.toUpperCase() !== keyUpper) {
+                    continue;
+                }
+
+                if (!!key.control !== !!otherKey.control || !!key.alt !== !!otherKey.alt || !!key.shift !== !!otherKey.shift) {
+                    continue;
+                }
+
+                // Conflict detected
+                return shortcut.id as KeyboardShortcutId;
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Shortcut info
+ */
+export type KeyboardShortcutInfo = {
+    /**
+     * ID
+     */
+    id: KeyboardShortcutId;
+
+    /**
+     * Translated name
+     */
+    name: string;
+
+    /**
+     * Keys
+     */
+    keys: KeyboardShortcutKey[];
+
+    /**
+     * Uses default keys?
+     */
+    isDefault: boolean;
+
+    /**
+     * Conflict
+     */
+    conflict?: KeyboardShortcutConflict;
+};
+
+/**
+ * Shortcut group info
+ */
+export type KeyboardShortcutGroupInfo = {
+    /**
+     * Group ID
+     */
+    id: KeyboardShortcutGroupId;
+
+    /**
+     * Translated name
+     */
+    name: string;
+
+    /**
+     * List of shortcuts
+     */
+    shortcuts: KeyboardShortcutInfo[];
+};
+
+/**
+ * Gets keyboard shortcut information
+ * @param $t The translation function
+ * @returns The information divided into groups
+ */
+export function getKeyboardShortcutsInfo($t: (k: string) => string): KeyboardShortcutGroupInfo[] {
+    const groupsInfo: KeyboardShortcutGroupInfo[] = [];
+    const groupIds = Object.keys(KeyboardShortcutsRegistry) as KeyboardShortcutGroupId[];
+
+    for (const groupId of groupIds) {
+        const group = KeyboardShortcutsRegistry[groupId] as KeyboardShortcutGroup;
+
+        const groupInfo: KeyboardShortcutGroupInfo = {
+            id: groupId,
+            name: group.getName($t),
+            shortcuts: [],
+        };
+
+        groupsInfo.push(groupInfo);
+
+        const shortcutIds = Object.keys(group.shortcuts) as KeyboardShortcutId[];
+
+        for (const shortcutId of shortcutIds) {
+            const defaultConfig = group.shortcuts[shortcutId];
+
+            const state = KS_STATE.shortcuts.get(shortcutId);
+
+            if (!state) {
+                continue;
+            }
+
+            const conflictId = detectKeyboardShortcutConflict(shortcutId, state.keys);
+
+            let conflict: KeyboardShortcutConflict;
+
+            if (conflictId) {
+                const conflictState = KS_STATE.shortcuts.get(conflictId);
+
+                if (conflictState) {
+                    conflict = {
+                        id: conflictId,
+                        name: conflictState.defaultConfig.getName($t),
+                    };
+                }
+            }
+
+            groupInfo.shortcuts.push({
+                id: shortcutId,
+                name: defaultConfig.getName($t),
+                keys: state.keys.slice(),
+                isDefault: state.isDefault,
+                conflict,
+            });
+        }
+    }
+
+    return groupsInfo;
 }

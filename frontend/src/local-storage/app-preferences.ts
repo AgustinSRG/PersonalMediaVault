@@ -16,7 +16,7 @@ import { clearLocalStorage, fetchFromLocalStorage, fetchFromLocalStorageCache, s
 import type { Album, AlbumListItemMin } from "@/api/models";
 import type { NavigationStatusPage } from "@/global-state/navigation";
 import type { SessionDuration } from "@/api/api-auth";
-import { KeyboardShortcutKey } from "@/global-state/keyboard-shotcuts";
+import type { KeyboardShortcutKey } from "@/global-state/keyboard-shortcuts";
 
 export type ColorThemeName = "light" | "dark";
 
@@ -578,7 +578,7 @@ export function getPreferredKeyboardShortcuts(): Record<string, KeyboardShortcut
             continue;
         }
 
-        shortcuts[shortcut] = keys.filter(key => {
+        shortcuts[shortcut] = keys.filter((key) => {
             if (!key || typeof key !== "object" || Array.isArray(key)) {
                 return false;
             }
