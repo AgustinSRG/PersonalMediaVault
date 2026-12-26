@@ -2,6 +2,9 @@
 
 "use strict";
 
+import { getPreferredKeyboardShortcuts } from "@/local-storage/app-preferences";
+import { addGlobalKeyboardHandler } from "./keyboard";
+
 /**
  * Keyboard shortcut configured key
  */
@@ -73,9 +76,7 @@ type KeyboardShortcutGroup = {
 };
 
 const PRIORITY_BASE = 0;
-
 const PRIORITY_PAGE = 10;
-
 const PRIORITY_PLAYER = 100;
 
 /**
@@ -549,7 +550,248 @@ export type KeyboardShortcutId = {
     [G in KeyboardShortcutGroupId]: keyof (typeof KeyboardShortcutsRegistry)[G]["shortcuts"];
 }[KeyboardShortcutGroupId];
 
-const OVERRIDES: KeyboardShortcutId[][] = [
+/**
+ * Conflict overrides
+ * Groups of shortcuts that do not conflict with each other
+ */
+const CONFLICT_OVERRIDES: KeyboardShortcutId[][] = [
     ["togglePlay", "toggleFit"],
     ["timeSlices", "imageNotes"],
 ];
+
+/**
+ * Keyboard shortcut handler
+ * Must return true to indicate the shortcut was handled
+ */
+export type KeyboardShortcutHandler = () => boolean;
+
+/**
+ * Keyboard shortcut status
+ */
+type KeyboardShortcutStatus = {
+    /**
+     * Group
+     */
+    group: KeyboardShortcutGroup;
+
+    /**
+     * Default configuration
+     */
+    defaultConfig: KeyboardShortcutDefaultConfig;
+
+    /**
+     * List of keys to trigger the shortcut
+     */
+    keys: KeyboardShortcutKey[];
+
+    /**
+     * True if the configure keys are the default ones
+     */
+    isDefault: boolean;
+
+    /**
+     * Priority
+     */
+    priority: number;
+
+    /**
+     * Handlers
+     */
+    handlers: KeyboardShortcutHandler[];
+};
+
+/**
+ * Keyboard shortcuts state
+ */
+const KS_STATE = {
+    /**
+     * Map of states of keyboard shortcuts
+     */
+    shortcuts: new Map<KeyboardShortcutId, KeyboardShortcutStatus>(),
+
+    /**
+     * Fast access map
+     */
+    fastAccess: new Map<string, KeyboardShortcutStatus[]>(),
+};
+
+/**
+ * Loads keyboard shortcuts, initializing the state
+ */
+export function loadKeyboardShortcuts() {
+    KS_STATE.fastAccess.clear();
+
+    const preferredShortcutKeys = getPreferredKeyboardShortcuts();
+
+    const groupIds = Object.keys(KeyboardShortcutsRegistry) as KeyboardShortcutGroupId[];
+
+    for (const groupId of groupIds) {
+        const group = KeyboardShortcutsRegistry[groupId] as KeyboardShortcutGroup;
+
+        const shortcutIds = Object.keys(group.shortcuts) as KeyboardShortcutId[];
+
+        for (const shortcutId of shortcutIds) {
+            const defaultConfig = group.shortcuts[shortcutId];
+
+            const customKeys = preferredShortcutKeys[shortcutId] || null;
+
+            let status = KS_STATE.shortcuts.get(shortcutId);
+
+            if (!status) {
+                status = {
+                    group,
+                    defaultConfig,
+                    priority: defaultConfig.priority ?? group.priority,
+                    keys: customKeys ?? defaultConfig.keys,
+                    isDefault: !customKeys,
+                    handlers: [],
+                };
+
+                KS_STATE.shortcuts.set(shortcutId, status);
+            } else {
+                status.keys = customKeys ?? defaultConfig.keys;
+                status.isDefault = !customKeys;
+            }
+
+            for (const keyDef of status.keys) {
+                const key = keyDef.key.toUpperCase();
+
+                let fastAccess = KS_STATE.fastAccess.get(key);
+
+                if (!fastAccess) {
+                    fastAccess = [];
+                    KS_STATE.fastAccess.set(key, fastAccess);
+                }
+
+                fastAccess.push(status);
+            }
+        }
+    }
+
+    // Sort fast access by priority
+
+    KS_STATE.fastAccess.forEach((list) =>
+        list.sort((a, b) => {
+            if (a.priority > b.priority) {
+                return -1;
+            } else if (a.priority < b.priority) {
+                return 1;
+            } else {
+                return 0;
+            }
+        }),
+    );
+}
+
+/**
+ * Checks if event matches shortcut key
+ * @param e The event
+ * @param key The shortcut key
+ * @returns True if it matches
+ */
+function matchesShortcutKeyEvent(e: KeyboardEvent, key: KeyboardShortcutKey): boolean {
+    if (e.key.toUpperCase() !== key.key.toUpperCase()) {
+        return false;
+    }
+
+    if (!!key.control !== !!e.ctrlKey || !!key.alt !== !!e.altKey || !!key.shift !== !!e.shiftKey) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Checks if event matches shortcut
+ * @param e The event
+ * @param keys The list of shortcut keys
+ * @returns True if it matches
+ */
+function matchesShortcutEvent(e: KeyboardEvent, keys: KeyboardShortcutKey[]): boolean {
+    for (const key of keys) {
+        if (matchesShortcutKeyEvent(e, key)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Function to handle global keyboard events
+ * @param e The event
+ * @returns true if handled, false otherwise
+ */
+function handleGlobalKeyboardEvent(e: KeyboardEvent): boolean {
+    const shortcutList = KS_STATE.fastAccess.get(e.key.toUpperCase());
+
+    if (!shortcutList) {
+        return false;
+    }
+
+    for (const shortcut of shortcutList) {
+        if (shortcut.handlers.length === 0) {
+            continue; // Inactive
+        }
+
+        if (!matchesShortcutEvent(e, shortcut.keys)) {
+            continue;
+        }
+
+        for (const handler of shortcut.handlers) {
+            if (handler()) {
+                // Handled
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+/// Lowest priority for shortcuts
+const KEYBOARD_SHORTCUTS_HANDLER_PRIORITY = -1;
+
+/**
+ * Initializes keyboard shortcuts
+ */
+export function initializeKeyboardShortcuts() {
+    loadKeyboardShortcuts();
+
+    addGlobalKeyboardHandler(handleGlobalKeyboardEvent, KEYBOARD_SHORTCUTS_HANDLER_PRIORITY);
+}
+
+/**
+ * Adds a handler for a keyboard shortcut
+ * @param shortcutId The shortcut ID
+ * @param handler The handler function
+ */
+export function addKeyboardShortcutHandler(shortcutId: KeyboardShortcutId, handler: KeyboardShortcutHandler) {
+    const status = KS_STATE.shortcuts.get(shortcutId);
+
+    if (!status) {
+        throw new Error("Invalid shortcut ID: " + shortcutId);
+    }
+
+    status.handlers.push(handler);
+}
+
+/**
+ * Removes a handler for a keyboard shortcut
+ * @param shortcutId The shortcut ID
+ * @param handler The handler function
+ */
+export function removeKeyboardShortcutHandler(shortcutId: KeyboardShortcutId, handler: KeyboardShortcutHandler) {
+    const status = KS_STATE.shortcuts.get(shortcutId);
+
+    if (!status) {
+        throw new Error("Invalid shortcut ID: " + shortcutId);
+    }
+
+    for (let i = 0; i < status.handlers.length; i++) {
+        if (status.handlers[i] === handler) {
+            status.handlers.splice(i, 1);
+            return;
+        }
+    }
+}
