@@ -97,6 +97,7 @@
             @mousedown="stopPropagationEvent"
             @touchstart.passive="stopPropagationEvent"
             @click="stopPropagationEvent"
+            @mousemove="stopPropagationEvent"
             v-html="escapeText(selectedNote.text)"
         ></div>
 
