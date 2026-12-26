@@ -100,7 +100,7 @@ const KeyboardShortcutsRegistry = {
                 getName: ($t) => $t("Search"),
                 keys: [
                     {
-                        key: "S",
+                        key: "F",
                         control: true,
                     },
                 ],
@@ -818,18 +818,21 @@ export type KeyboardShortcutConflict = {
     id: KeyboardShortcutId;
 
     /**
-     * Translated name
+     * Name
      */
-    name: string;
+    getName($t: (k: string) => string): string;
 };
 
 /**
  * Detects conflict for a specific shortcut and configured keys
  * @param shortcutId The shortcut ID
  * @param keys The keys
- * @returns The shortcut ID of the conflict, or null
+ * @returns The shortcut of the conflict, or null
  */
-export function detectKeyboardShortcutConflict(shortcutId: KeyboardShortcutId, keys: KeyboardShortcutKey[]): KeyboardShortcutId | null {
+export function detectKeyboardShortcutConflict(
+    shortcutId: KeyboardShortcutId,
+    keys: KeyboardShortcutKey[],
+): KeyboardShortcutConflict | null {
     if (keys.length === 0) {
         return null;
     }
@@ -846,7 +849,8 @@ export function detectKeyboardShortcutConflict(shortcutId: KeyboardShortcutId, k
         }
     }
 
-    for (const key of keys) {
+    for (let i = 0; i < keys.length; i++) {
+        const key = keys[i];
         const keyUpper = key.key.toUpperCase();
 
         const shortcutList = KS_STATE.fastAccess.get(keyUpper);
@@ -855,8 +859,14 @@ export function detectKeyboardShortcutConflict(shortcutId: KeyboardShortcutId, k
             continue;
         }
 
+        let conflict: KeyboardShortcutConflict | null = null;
+
         for (const shortcut of shortcutList) {
-            if (shortcut.id === shortcutId || cantConflictSet.has(shortcut.id as KeyboardShortcutId)) {
+            if (shortcut.id === shortcutId) {
+                break;
+            }
+
+            if (cantConflictSet.has(shortcut.id as KeyboardShortcutId)) {
                 continue;
             }
 
@@ -869,9 +879,26 @@ export function detectKeyboardShortcutConflict(shortcutId: KeyboardShortcutId, k
                     continue;
                 }
 
-                // Conflict detected
-                return shortcut.id as KeyboardShortcutId;
+                // Conflicted key
+                conflict = {
+                    id: shortcut.id as KeyboardShortcutId,
+                    getName: shortcut.defaultConfig.getName,
+                };
+                break;
             }
+
+            if (conflict) {
+                break;
+            }
+        }
+
+        if (!conflict) {
+            break;
+        }
+
+        if (i === keys.length - 1) {
+            // All keys are conflicted
+            return conflict;
         }
     }
 
@@ -888,9 +915,9 @@ export type KeyboardShortcutInfo = {
     id: KeyboardShortcutId;
 
     /**
-     * Translated name
+     * Name
      */
-    name: string;
+    getName($t: (k: string) => string): string;
 
     /**
      * Keys
@@ -918,9 +945,9 @@ export type KeyboardShortcutGroupInfo = {
     id: KeyboardShortcutGroupId;
 
     /**
-     * Translated name
+     * Name
      */
-    name: string;
+    getName($t: (k: string) => string): string;
 
     /**
      * List of shortcuts
@@ -930,10 +957,9 @@ export type KeyboardShortcutGroupInfo = {
 
 /**
  * Gets keyboard shortcut information
- * @param $t The translation function
  * @returns The information divided into groups
  */
-export function getKeyboardShortcutsInfo($t: (k: string) => string): KeyboardShortcutGroupInfo[] {
+export function getKeyboardShortcutsInfo(): KeyboardShortcutGroupInfo[] {
     const groupsInfo: KeyboardShortcutGroupInfo[] = [];
     const groupIds = Object.keys(KeyboardShortcutsRegistry) as KeyboardShortcutGroupId[];
 
@@ -942,7 +968,7 @@ export function getKeyboardShortcutsInfo($t: (k: string) => string): KeyboardSho
 
         const groupInfo: KeyboardShortcutGroupInfo = {
             id: groupId,
-            name: group.getName($t),
+            getName: group.getName,
             shortcuts: [],
         };
 
@@ -959,24 +985,11 @@ export function getKeyboardShortcutsInfo($t: (k: string) => string): KeyboardSho
                 continue;
             }
 
-            const conflictId = detectKeyboardShortcutConflict(shortcutId, state.keys);
-
-            let conflict: KeyboardShortcutConflict;
-
-            if (conflictId) {
-                const conflictState = KS_STATE.shortcuts.get(conflictId);
-
-                if (conflictState) {
-                    conflict = {
-                        id: conflictId,
-                        name: conflictState.defaultConfig.getName($t),
-                    };
-                }
-            }
+            const conflict = detectKeyboardShortcutConflict(shortcutId, state.keys);
 
             groupInfo.shortcuts.push({
                 id: shortcutId,
-                name: defaultConfig.getName($t),
+                getName: defaultConfig.getName,
                 keys: state.keys.slice(),
                 isDefault: state.isDefault,
                 conflict,

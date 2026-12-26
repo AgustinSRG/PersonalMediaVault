@@ -66,7 +66,7 @@ export function renderKeyboardKey(key: KeyboardShortcutKey, $t: (k: string) => s
         result += `${$t("Alt")} + `;
     }
 
-    if (key.control) {
+    if (key.shift) {
         result += `${$t("Shift")} + `;
     }
 

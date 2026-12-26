@@ -1,0 +1,42 @@
+/* Keyboard shortcuts modal style */
+
+.key-shortcut {
+    font-weight: bold;
+    background: var(--theme-bg-color);
+    padding: 0.35rem;
+}
+
+.shortcut-key-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.shortcut-key-list-element {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    white-space: nowrap;
+}
+
+.shortcut-action-th {
+    width: 50%;
+}
+
+.ks-table-btn {
+    display: inline-block;
+    box-shadow: none;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--theme-btn-color);
+}
+
+.ks-table-btn:hover {
+    color: var(--theme-btn-hover-color);
+}
+
+.shortcut-key-conflict {
+    color: var(--error-color);
+    font-size: small;
+}

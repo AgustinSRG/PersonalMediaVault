@@ -17,7 +17,7 @@
 }
 
 .invite-code-error {
-    color: red;
+    color: var(--error-color);
 }
 
 .invite-code-btn-container,

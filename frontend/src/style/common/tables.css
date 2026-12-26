@@ -94,18 +94,6 @@
     text-decoration: none;
 }
 
-/* Custom style for keyboard shortcuts table */
-
-.key-shortcut {
-    font-weight: bold;
-    background: var(--theme-bg-color);
-    padding: 0.35rem;
-}
-
-.keyboard-help-table td {
-    white-space: nowrap;
-}
-
 /* Invisible table */
 
 .table.table-invisible td {

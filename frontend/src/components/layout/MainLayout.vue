@@ -73,7 +73,7 @@
 
         <AboutModal v-if="displayAboutModal" v-model:display="displayAboutModal"></AboutModal>
 
-        <KeyboardGuideModal v-if="displayKeyboardHelpModal" v-model:display="displayKeyboardHelpModal"></KeyboardGuideModal>
+        <KeyboardShortcutsModal v-if="displayKeyboardHelpModal" v-model:display="displayKeyboardHelpModal"></KeyboardShortcutsModal>
 
         <LogoutModal v-if="displayLogout" v-model:display="displayLogout"></LogoutModal>
 
@@ -210,8 +210,8 @@ const AboutModal = defineAsyncComponent({
     loader: () => import("@/components/modals/AboutModal.vue"),
 });
 
-const KeyboardGuideModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/KeyboardGuideModal.vue"),
+const KeyboardShortcutsModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/KeyboardShortcutsModal.vue"),
 });
 
 const BatchOperationModal = defineAsyncComponent({
