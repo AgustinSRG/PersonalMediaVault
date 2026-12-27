@@ -10,64 +10,86 @@
                 </button>
             </div>
             <div class="modal-body">
-                <div v-for="group in groups" :key="group.id" class="keyboard-shortcut-group">
-                    <h3 class="keyboard-shortcut-group-title">{{ group.getName($t) }}</h3>
-                    <div class="table-responsive">
-                        <table class="table table-text-overflow keyboard-help-table">
-                            <thead>
-                                <tr>
-                                    <th class="text-left shortcut-action-th">{{ $t("Action") }}</th>
-                                    <th class="text-left">{{ $t("Assigned keys") }}</th>
-                                </tr>
-                            </thead>
+                <div class="horizontal-filter-menu modal-top-menu">
+                    <a
+                        v-for="group in groups"
+                        :key="group.id"
+                        href="javascript:;"
+                        class="horizontal-filter-menu-item"
+                        :title="group.getName($t)"
+                        :class="{ selected: page === group.id }"
+                        @click="changePage(group.id)"
+                        >{{ group.getName($t) }}</a
+                    >
+                </div>
 
-                            <tbody>
-                                <tr v-for="sc in group.shortcuts" :key="sc.id">
-                                    <td>{{ sc.getName($t) }}</td>
-                                    <td>
-                                        <div class="shortcut-key-list">
-                                            <div v-for="(k, i) in sc.keys" :key="i" class="shortcut-key-list-element">
-                                                <div class="key-shortcut">{{ renderKeyboardKey(k, $t) }}</div>
-                                                <div class="key-shortcut-btn-container">
-                                                    <button
-                                                        type="button"
-                                                        class="ks-table-btn"
-                                                        :title="$t('Change key')"
-                                                        @click="editKey(sc, i)"
-                                                    >
-                                                        <i class="fas fa-pencil-alt"></i>
-                                                    </button>
+                <div class="modal-body-content">
+                    <template v-for="group in groups" :key="group.id">
+                        <div v-if="group.id === page" class="keyboard-shortcut-group">
+                            <h3 class="keyboard-shortcut-group-title">{{ group.getName($t) }}</h3>
+                            <div class="table-responsive">
+                                <table class="table table-text-overflow keyboard-help-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-left shortcut-action-th">{{ $t("Action") }}</th>
+                                            <th class="text-left">{{ $t("Assigned keys") }}</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        <tr v-for="sc in group.shortcuts" :key="sc.id">
+                                            <td>{{ sc.getName($t) }}</td>
+                                            <td>
+                                                <div class="shortcut-key-list">
+                                                    <div v-for="(k, i) in sc.keys" :key="i" class="shortcut-key-list-element">
+                                                        <div class="key-shortcut">{{ renderKeyboardKey(k, $t) }}</div>
+                                                        <div class="key-shortcut-btn-container">
+                                                            <button
+                                                                type="button"
+                                                                class="ks-table-btn"
+                                                                :title="$t('Change key')"
+                                                                @click="editKey(sc, i)"
+                                                            >
+                                                                <i class="fas fa-pencil-alt"></i>
+                                                            </button>
+                                                        </div>
+                                                        <div class="key-shortcut-btn-container">
+                                                            <button
+                                                                type="button"
+                                                                class="ks-table-btn"
+                                                                :title="$t('Delete key')"
+                                                                @click="deleteKey(sc, i)"
+                                                            >
+                                                                <i class="fas fa-trash-alt"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    <div v-if="sc.keys.length < MAX_KEYS_PER_SHORTCUT" class="shortcut-key-list-element">
+                                                        <button type="button" class="ks-table-btn" @click="addKey(sc)">
+                                                            <i class="fas fa-plus"></i>
+                                                            {{ $t("Add key") }}
+                                                        </button>
+                                                        <button
+                                                            v-if="!sc.isDefault"
+                                                            type="button"
+                                                            class="ks-table-btn"
+                                                            @click="resetShortcut(sc)"
+                                                        >
+                                                            <i class="fas fa-broom"></i>
+                                                            {{ $t("Reset") }}
+                                                        </button>
+                                                    </div>
+                                                    <div v-if="sc.conflict" class="shortcut-key-conflict">
+                                                        {{ $t("Conflict") }}: {{ sc.conflict.getName($t) }}
+                                                    </div>
                                                 </div>
-                                                <div class="key-shortcut-btn-container">
-                                                    <button
-                                                        type="button"
-                                                        class="ks-table-btn"
-                                                        :title="$t('Delete key')"
-                                                        @click="deleteKey(sc, i)"
-                                                    >
-                                                        <i class="fas fa-trash-alt"></i>
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            <div v-if="sc.keys.length < MAX_KEYS_PER_SHORTCUT" class="shortcut-key-list-element">
-                                                <button type="button" class="ks-table-btn" @click="addKey(sc)">
-                                                    <i class="fas fa-plus"></i>
-                                                    {{ $t("Add key") }}
-                                                </button>
-                                                <button v-if="!sc.isDefault" type="button" class="ks-table-btn" @click="resetShortcut(sc)">
-                                                    <i class="fas fa-broom"></i>
-                                                    {{ $t("Reset") }}
-                                                </button>
-                                            </div>
-                                            <div v-if="sc.conflict" class="shortcut-key-conflict">
-                                                {{ $t("Conflict") }}: {{ sc.conflict.getName($t) }}
-                                            </div>
-                                        </div>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </template>
                 </div>
 
                 <hr v-if="hasAnyChanges" />
@@ -104,7 +126,7 @@ import ModalDialogContainer from "./common/ModalDialogContainer.vue";
 import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
-import type { KeyboardShortcutInfo, KeyboardShortcutKey } from "@/global-state/keyboard-shortcuts.ts";
+import type { KeyboardShortcutGroupId, KeyboardShortcutInfo, KeyboardShortcutKey } from "@/global-state/keyboard-shortcuts.ts";
 import { detectKeyboardShortcutConflict, getKeyboardShortcutsInfo, loadKeyboardShortcuts } from "@/global-state/keyboard-shortcuts.ts";
 import { renderKeyboardKey } from "@/utils/keyboard-keys.ts";
 import { clone } from "@/utils/objects";
@@ -126,6 +148,17 @@ const container = useTemplateRef("container");
 
 // Modal composable
 const { close } = useModal(display, container);
+
+// Current page
+const page = ref<KeyboardShortcutGroupId>("general");
+
+/**
+ * Changes the current page
+ * @param p The page name
+ */
+const changePage = (p: KeyboardShortcutGroupId) => {
+    page.value = p;
+};
 
 // Groups
 const groups = ref(getKeyboardShortcutsInfo());

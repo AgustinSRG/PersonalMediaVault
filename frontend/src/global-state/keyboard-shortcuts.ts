@@ -146,7 +146,45 @@ const KeyboardShortcutsRegistry = {
         },
     },
     player: {
-        getName: ($t) => $t("Media Player"),
+        getName: ($t) => $t("Player (Common)"),
+        priority: PRIORITY_PLAYER,
+        shortcuts: {
+            toggleAutoNext: {
+                getName: ($t) => $t("Toggle auto next"),
+                keys: [
+                    {
+                        key: "X",
+                    },
+                ],
+            },
+            toggleFullScreen: {
+                getName: ($t) => $t("Toggle full screen"),
+                keys: [
+                    {
+                        key: "F",
+                    },
+                ],
+            },
+            togglePlayerControlVisibility: {
+                getName: ($t) => $t("Hide or show player controls"),
+                keys: [
+                    {
+                        key: "C",
+                    },
+                ],
+            },
+            playerConfig: {
+                getName: ($t) => $t("Show player configuration"),
+                keys: [
+                    {
+                        key: "S",
+                    },
+                ],
+            },
+        },
+    },
+    audioVideo: {
+        getName: ($t) => $t("Audios and videos"),
         priority: PRIORITY_PLAYER,
         shortcuts: {
             togglePlay: {
@@ -285,38 +323,6 @@ const KeyboardShortcutsRegistry = {
                     },
                 ],
             },
-            toggleAutoNext: {
-                getName: ($t) => $t("Toggle auto next"),
-                keys: [
-                    {
-                        key: "X",
-                    },
-                ],
-            },
-            toggleFullScreen: {
-                getName: ($t) => $t("Toggle full screen"),
-                keys: [
-                    {
-                        key: "F",
-                    },
-                ],
-            },
-            togglePlayerControlVisibility: {
-                getName: ($t) => $t("Hide or show player controls"),
-                keys: [
-                    {
-                        key: "C",
-                    },
-                ],
-            },
-            playerConfig: {
-                getName: ($t) => $t("Show player configuration"),
-                keys: [
-                    {
-                        key: "S",
-                    },
-                ],
-            },
             timeSlices: {
                 getName: ($t) => $t("Open time slices editor"),
                 keys: [
@@ -426,6 +432,14 @@ const KeyboardShortcutsRegistry = {
                 keys: [
                     {
                         key: "A",
+                    },
+                ],
+            },
+            openRelatedMedia: {
+                getName: ($t) => $t("Open related media list"),
+                keys: [
+                    {
+                        key: "P",
                     },
                 ],
             },
