@@ -930,6 +930,11 @@ export type KeyboardShortcutInfo = {
     isDefault: boolean;
 
     /**
+     * Default keys
+     */
+    defaultKeys: KeyboardShortcutKey[];
+
+    /**
      * Conflict
      */
     conflict?: KeyboardShortcutConflict;
@@ -992,6 +997,7 @@ export function getKeyboardShortcutsInfo(): KeyboardShortcutGroupInfo[] {
                 getName: defaultConfig.getName,
                 keys: state.keys.slice(),
                 isDefault: state.isDefault,
+                defaultKeys: defaultConfig.keys.slice(),
                 conflict,
             });
         }

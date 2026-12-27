@@ -29,22 +29,32 @@
                                             <div v-for="(k, i) in sc.keys" :key="i" class="shortcut-key-list-element">
                                                 <div class="key-shortcut">{{ renderKeyboardKey(k, $t) }}</div>
                                                 <div class="key-shortcut-btn-container">
-                                                    <button type="button" class="ks-table-btn" :title="$t('Change key')">
+                                                    <button
+                                                        type="button"
+                                                        class="ks-table-btn"
+                                                        :title="$t('Change key')"
+                                                        @click="editKey(sc, i)"
+                                                    >
                                                         <i class="fas fa-pencil-alt"></i>
                                                     </button>
                                                 </div>
                                                 <div class="key-shortcut-btn-container">
-                                                    <button type="button" class="ks-table-btn" :title="$t('Delete key')">
+                                                    <button
+                                                        type="button"
+                                                        class="ks-table-btn"
+                                                        :title="$t('Delete key')"
+                                                        @click="deleteKey(sc, i)"
+                                                    >
                                                         <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </div>
                                             </div>
                                             <div v-if="sc.keys.length < MAX_KEYS_PER_SHORTCUT" class="shortcut-key-list-element">
-                                                <button type="button" class="ks-table-btn">
+                                                <button type="button" class="ks-table-btn" @click="addKey(sc)">
                                                     <i class="fas fa-plus"></i>
                                                     {{ $t("Add key") }}
                                                 </button>
-                                                <button v-if="!sc.isDefault" type="button" class="ks-table-btn">
+                                                <button v-if="!sc.isDefault" type="button" class="ks-table-btn" @click="resetShortcut(sc)">
                                                     <i class="fas fa-broom"></i>
                                                     {{ $t("Reset") }}
                                                 </button>
@@ -63,13 +73,29 @@
                 <hr v-if="hasAnyChanges" />
 
                 <div v-if="hasAnyChanges">
-                    <button type="button" class="brn btn-danger btn-sm">
+                    <button type="button" class="btn btn-danger btn-sm" @click="resetAll">
                         <i class="fas fa-trash-alt"></i>
                         {{ $t("Reset all keyboard shortcuts") }}
                     </button>
                 </div>
             </div>
         </div>
+
+        <KeyboardShortcutAssignKeyModal
+            v-if="displayAssignKey"
+            v-model:display="displayAssignKey"
+            :shortcut-id="assignedShortcut?.id"
+            :shortcut-name="assignedShortcut?.getName($t) || ''"
+            :initial-key="assignedShortcutInitialKey"
+            :other-keys="assignedShortcutRestKeys"
+            @confirm="onAssignKeyConfirm"
+        ></KeyboardShortcutAssignKeyModal>
+
+        <KeyboardShortcutResetAllModal
+            v-if="displayResetAll"
+            v-model:display="displayResetAll"
+            @confirm="onConfirmResetAll"
+        ></KeyboardShortcutResetAllModal>
     </ModalDialogContainer>
 </template>
 
@@ -78,8 +104,13 @@ import ModalDialogContainer from "./common/ModalDialogContainer.vue";
 import { computed, ref, useTemplateRef } from "vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
-import { getKeyboardShortcutsInfo } from "@/global-state/keyboard-shortcuts.ts";
+import type { KeyboardShortcutInfo, KeyboardShortcutKey } from "@/global-state/keyboard-shortcuts.ts";
+import { detectKeyboardShortcutConflict, getKeyboardShortcutsInfo, loadKeyboardShortcuts } from "@/global-state/keyboard-shortcuts.ts";
 import { renderKeyboardKey } from "@/utils/keyboard-keys.ts";
+import { clone } from "@/utils/objects";
+import { clearPreferredKeyboardShortcuts, setPreferredKeyboardShortcut } from "@/local-storage/app-preferences";
+import KeyboardShortcutAssignKeyModal from "./KeyboardShortcutAssignKeyModal.vue";
+import KeyboardShortcutResetAllModal from "./KeyboardShortcutResetAllModal.vue";
 
 // Max number of allowed keys per shortcut
 const MAX_KEYS_PER_SHORTCUT = 10;
@@ -99,8 +130,133 @@ const { close } = useModal(display, container);
 // Groups
 const groups = ref(getKeyboardShortcutsInfo());
 
+// Re-computes conflicts. Call when a change is made
+const reComputeConflicts = () => {
+    groups.value.forEach((g) => {
+        g.shortcuts.forEach((sc) => {
+            sc.conflict = detectKeyboardShortcutConflict(sc.id, sc.keys);
+        });
+    });
+};
+
 // Computed value to check if the configuration has any changes
 const hasAnyChanges = computed(() => !!groups.value.find((g) => !!g.shortcuts.find((s) => !s.isDefault)));
+
+// Assigned shortcut to edit
+const assignedShortcut = ref<KeyboardShortcutInfo | null>(null);
+
+// Assigned key to edit
+const assignedKeyIndex = ref(-1);
+
+// Assigned shortcut initial key (for edit)
+const assignedShortcutInitialKey = computed(() => {
+    if (!assignedShortcut.value) {
+        return null;
+    }
+
+    return assignedShortcut.value.keys[assignedKeyIndex.value] || null;
+});
+
+// Assigned shortcut other keys
+const assignedShortcutRestKeys = computed<KeyboardShortcutKey[]>(() => {
+    if (!assignedShortcut.value) {
+        return [];
+    }
+
+    return assignedShortcut.value.keys.filter((_k, i) => i !== assignedKeyIndex.value);
+});
+
+// Display modal to assign key
+const displayAssignKey = ref(false);
+
+// Prompts the user to add a key
+const addKey = (sc: KeyboardShortcutInfo) => {
+    assignedShortcut.value = sc;
+    assignedKeyIndex.value = -1;
+    displayAssignKey.value = true;
+};
+
+// Prompts the user to edit a key
+const editKey = (sc: KeyboardShortcutInfo, keyIndex: number) => {
+    assignedShortcut.value = sc;
+    assignedKeyIndex.value = keyIndex;
+    displayAssignKey.value = true;
+};
+
+/**
+ * Called when the user assigns a key
+ * @param key The assigned key
+ */
+const onAssignKeyConfirm = (key: KeyboardShortcutKey) => {
+    if (!assignedShortcut.value) {
+        return;
+    }
+
+    if (assignedKeyIndex.value >= 0) {
+        assignedShortcut.value.keys.splice(assignedKeyIndex.value, 1, clone(key));
+    } else {
+        assignedShortcut.value.keys.push(clone(key));
+    }
+
+    assignedShortcut.value.isDefault = false;
+
+    setPreferredKeyboardShortcut(assignedShortcut.value.id, assignedShortcut.value.keys);
+
+    loadKeyboardShortcuts();
+
+    reComputeConflicts();
+};
+
+/**
+ * Deletes an assigned key
+ * @param sc The shortcut
+ * @param keyIndex The assigned key index
+ */
+const deleteKey = (sc: KeyboardShortcutInfo, keyIndex: number) => {
+    sc.keys.splice(keyIndex, 1);
+    sc.isDefault = false;
+
+    setPreferredKeyboardShortcut(sc.id, sc.keys);
+
+    loadKeyboardShortcuts();
+
+    reComputeConflicts();
+};
+
+/**
+ * Resets the configuration of a shortcut
+ * @param sc The shortcut
+ */
+const resetShortcut = (sc: KeyboardShortcutInfo) => {
+    sc.keys = clone(sc.defaultKeys);
+    sc.isDefault = true;
+
+    setPreferredKeyboardShortcut(sc.id, null);
+
+    loadKeyboardShortcuts();
+
+    reComputeConflicts();
+};
+
+// Display reset all confirmation
+const displayResetAll = ref(false);
+
+/**
+ * Display the reset-all confirmation
+ */
+const resetAll = () => {
+    displayResetAll.value = true;
+};
+
+/**
+ * The user confirms to reset all shortcuts
+ */
+const onConfirmResetAll = () => {
+    clearPreferredKeyboardShortcuts();
+    loadKeyboardShortcuts();
+
+    groups.value = getKeyboardShortcutsInfo();
+};
 </script>
 
 <style>

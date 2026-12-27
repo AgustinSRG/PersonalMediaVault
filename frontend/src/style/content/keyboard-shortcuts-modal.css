@@ -40,3 +40,29 @@
     color: var(--error-color);
     font-size: small;
 }
+
+.key-selection-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    height: 160px;
+    padding: 0.5rem;
+
+    border: dotted 2px var(--theme-border-color);
+}
+
+.key-selection-area:focus {
+    background: var(--hover-color);
+}
+
+.key-selection-label {
+    text-align: center;
+    font-weight: bold;
+}
+
+.key-selection-info {
+    text-align: center;
+}
