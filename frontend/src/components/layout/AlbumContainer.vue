@@ -190,7 +190,6 @@ import { useI18n } from "@/composables/use-i18n";
 import { useUserPermissions } from "@/composables/use-user-permissions";
 import { useInterval } from "@/composables/use-interval";
 import { stopPropagationEvent } from "@/utils/events";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { onDocumentEvent } from "@/composables/on-document-event";
 import { useCommonRequestErrors } from "@/composables/use-common-request-errors";
 import { showSnackBar } from "@/global-state/snack-bar";
@@ -207,6 +206,7 @@ import {
 } from "@/global-state/album";
 import { isVaultLocked } from "@/global-state/auth";
 import { getNavigationStatus, navigationClickOnMedia, navigationCloseAlbum } from "@/global-state/navigation";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const AlbumGoToPosModal = defineAsyncComponent({
     loader: () => import("@/components/modals/AlbumGoToPosModal.vue"),
@@ -1004,51 +1004,44 @@ const onBodyKeyDown = (e: KeyboardEvent) => {
     }
 };
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 10;
-
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || getNavigationStatus().layout !== "album" || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    const completeAlbumList = listScroller.list;
-
-    switch (event.key) {
-        case "l":
-        case "L":
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        toggleAlbumLoop: () => {
             toggleLoop();
             return true;
-        case "r":
-        case "R":
+        },
+        toggleAlbumShuffle: () => {
             toggleRandom();
             return true;
-
-        case "q":
-        case "Q":
+        },
+        closePage: () => {
             closePage();
             return true;
-        case "f":
-        case "F":
+        },
+        albumFav: () => {
             toggleFav();
             return true;
-        case "g":
-        case "G":
+        },
+        goToPosition: () => {
             displayAlbumGoPos.value = true;
             return true;
-        case "Home":
+        },
+        goFirst: () => {
+            const completeAlbumList = listScroller.list;
             if (completeAlbumList.length > 0) {
                 clickMedia(completeAlbumList[0]);
             }
             return true;
-        case "End":
+        },
+        goLast: () => {
+            const completeAlbumList = listScroller.list;
             if (completeAlbumList.length > 0) {
                 clickMedia(completeAlbumList[completeAlbumList.length - 1]);
             }
             return true;
-        default:
-            return false;
-    }
-}, KEYBOARD_HANDLER_PRIORITY);
+        },
+    },
+    () => !isVaultLocked() && getNavigationStatus().layout === "album",
+);
 </script>

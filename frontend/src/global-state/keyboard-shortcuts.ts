@@ -487,6 +487,30 @@ const KeyboardShortcutsRegistry = {
                     },
                 ],
             },
+            goFirst: {
+                getName: ($t) => $t("Go to the first element"),
+                keys: [
+                    {
+                        key: "Home",
+                    },
+                    {
+                        key: "Home",
+                        shift: true,
+                    },
+                ],
+            },
+            goLast: {
+                getName: ($t) => $t("Go to the last element"),
+                keys: [
+                    {
+                        key: "End",
+                    },
+                    {
+                        key: "End",
+                        shift: true,
+                    },
+                ],
+            },
             goToPosition: {
                 getName: ($t) => $t("Go to position"),
                 keys: [
