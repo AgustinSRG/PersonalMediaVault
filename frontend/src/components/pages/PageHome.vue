@@ -154,6 +154,7 @@ import { onHomeGroupLoad, onPageUnload } from "@/global-state/pages";
 import { LOAD_RETRY_DELAY, LOADER_DISPLAY_DELAY } from "@/constants";
 import { checkAuthenticationStatus, isVaultLocked } from "@/global-state/auth";
 import { getNavigationStatus, isPageVisible, navigationClickOnMedia } from "@/global-state/navigation";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const HomePageCreateRowModal = defineAsyncComponent({
     loader: () => import("@/components/modals/HomePageCreateRowModal.vue"),
@@ -985,30 +986,33 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
         return true;
     }
 
-    if (event.key === "Home") {
-        if (currentGroupFirst.value > 0) {
-            goToMedia(currentGroupFirst.value);
-        }
-        return true;
-    }
-
-    if (event.key === "End") {
-        if (currentGroupLast.value > 0) {
-            goToMedia(currentGroupLast.value);
-        }
-        return true;
-    }
-
-    if (event.key === "PageUp" || event.key === "ArrowLeft") {
-        prevMedia();
-        return true;
-    }
-
-    if (event.key === "PageDown" || event.key === "ArrowRight") {
-        nextMedia();
-        return true;
-    }
-
     return false;
 }, KEYBOARD_HANDLER_PRIORITY);
+
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        goFirst: () => {
+            if (currentGroupFirst.value > 0) {
+                goToMedia(currentGroupFirst.value);
+            }
+            return true;
+        },
+        goLast: () => {
+            if (currentGroupLast.value > 0) {
+                goToMedia(currentGroupLast.value);
+            }
+            return true;
+        },
+        previous: () => {
+            prevMedia();
+            return true;
+        },
+        next: () => {
+            nextMedia();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible() && !props.editing,
+);
 </script>

@@ -9,6 +9,9 @@ import { onApplicationEvent } from "./on-app-event";
 import { EVENT_NAME_VOLUME_MULTIPLIER_UPDATED } from "@/global-state/app-events";
 import type { HelpTooltipType } from "@/utils/player-tooltip";
 import { isTouchDevice } from "@/utils/touch";
+import { isVaultLocked } from "@/global-state/auth";
+import { isPlayerVisible } from "@/global-state/navigation";
+import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 
 /**
  * Volume composable type
@@ -65,9 +68,14 @@ export type ComposablePlayerVolume = {
  * Gets the composable for the plater volume
  * @param mid The media ID ref
  * @param helpTooltip The help tooltip ref
+ * @param interactWithControls Function to indicate user interaction with controls
  * @returns The composable
  */
-export function usePlayerVolume(mid: Ref<number>, helpTooltip: Ref<HelpTooltipType>): ComposablePlayerVolume {
+export function usePlayerVolume(
+    mid: Ref<number>,
+    helpTooltip: Ref<HelpTooltipType>,
+    interactWithControls: () => void,
+): ComposablePlayerVolume {
     // Current volume
     const volume = ref(getPlayerVolume());
 
@@ -130,6 +138,66 @@ export function usePlayerVolume(mid: Ref<number>, helpTooltip: Ref<HelpTooltipTy
         muted.value = !muted.value;
         onUserMutedUpdated();
     };
+
+    // Keyboard shortcuts
+    useKeyboardShortcuts(
+        {
+            toggleMute: () => {
+                toggleMuted();
+                interactWithControls();
+                return true;
+            },
+            volumeUp: () => {
+                changeVolume(Math.min(1, volume.value + 0.05));
+
+                if (muted.value) {
+                    muted.value = false;
+                    onUserMutedUpdated();
+                }
+
+                interactWithControls();
+
+                return true;
+            },
+            volumeUpSmall: () => {
+                changeVolume(Math.min(1, volume.value + 0.01));
+
+                if (muted.value) {
+                    muted.value = false;
+                    onUserMutedUpdated();
+                }
+
+                interactWithControls();
+
+                return true;
+            },
+            volumeDown: () => {
+                changeVolume(Math.max(0, volume.value - 0.05));
+
+                if (muted.value) {
+                    muted.value = false;
+                    onUserMutedUpdated();
+                }
+
+                interactWithControls();
+
+                return true;
+            },
+            volumeDownSmall: () => {
+                changeVolume(Math.max(0, volume.value - 0.01));
+
+                if (muted.value) {
+                    muted.value = false;
+                    onUserMutedUpdated();
+                }
+
+                interactWithControls();
+
+                return true;
+            },
+        },
+        () => !isVaultLocked() && isPlayerVisible(),
+    );
 
     return {
         volume,

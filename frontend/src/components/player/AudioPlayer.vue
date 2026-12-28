@@ -282,14 +282,13 @@ import PlayerAutoNextOverlay from "./common/PlayerAutoNextOverlay.vue";
 import PlayerTimeline from "./common/PlayerTimeline.vue";
 import PlayerTimelineTooltip from "./common/PlayerTimelineTooltip.vue";
 import { useUserPermissions } from "@/composables/use-user-permissions";
-import { PLAYER_KEYBOARD_HANDLER_PRIORITY, usePlayerCommon } from "@/composables/use-player-common";
+import { usePlayerCommon } from "@/composables/use-player-common";
 import { useInterval } from "@/composables/use-interval";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { usePlayerCommonControls } from "@/composables/use-player-common-controls";
 import { usePlayerAutoNext } from "@/composables/use-player-auto-next";
 import { usePlayerNextOnEnd } from "@/composables/use-player-next-on-end";
 import { usePlayerMediaSession } from "@/composables/use-player-media-session";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { useI18n } from "@/composables/use-i18n";
 import { usePlayerTimeSlices } from "@/composables/use-player-time-slices";
 import { useTimeout } from "@/composables/use-timeout";
@@ -298,6 +297,7 @@ import { showSnackBar } from "@/global-state/snack-bar";
 import { checkAuthenticationStatusSilent, isVaultLocked, refreshAuthenticationStatus } from "@/global-state/auth";
 import { isPlayerVisible } from "@/global-state/navigation";
 import { usePlayerVolume } from "@/composables/use-player-volume.ts";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const PlayerContextMenu = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerContextMenu.vue"),
@@ -489,6 +489,23 @@ const emit = defineEmits<{
 const { expandedTitle, expandedAlbum, helpTooltip, enterTooltip, leaveTooltip, clearTooltip, goNext, goPrev, toggleFullScreen } =
     usePlayerCommon(props, emit, fullscreen);
 
+// True to show controls
+const showControls = ref(true);
+
+// Timestamp of the last interaction with the controls
+const lastControlsInteraction = ref(Date.now());
+
+// True if the mouse is on the controls
+const mouseInControls = ref(false);
+
+/**
+ * Called when the user interacts with the controls
+ */
+const interactWithControls = () => {
+    showControls.value = true;
+    lastControlsInteraction.value = Date.now();
+};
+
 // Player common controls
 const {
     hasAttachments,
@@ -508,17 +525,22 @@ const {
     manageAlbums,
     refreshDescription,
     clickControls,
-} = usePlayerCommonControls(props, emit, {
-    displayTagList,
-    displayDescription,
-    contextMenu,
-});
+} = usePlayerCommonControls(
+    props,
+    emit,
+    {
+        displayTagList,
+        displayDescription,
+        contextMenu,
+    },
+    interactWithControls,
+);
 
 // Is a short audio? (forced loop, auto-next)
 const isShort = ref(false);
 
 // Auto-next
-const { clearAutoNextTimer, setupAutoNextTimer, toggleAutoNext } = usePlayerAutoNext(
+const { clearAutoNextTimer, setupAutoNextTimer } = usePlayerAutoNext(
     props,
     isShort,
     {
@@ -607,22 +629,14 @@ const tooltipX = ref(0);
 // X position after updating the timeline
 const tooltipEventX = ref(0);
 
-// True to show controls
-const showControls = ref(true);
-
-// Timestamp of the last interaction with the controls
-const lastControlsInteraction = ref(Date.now());
-
-// True if the mouse is on the controls
-const mouseInControls = ref(false);
-
 // Loop audio when ended?
 const loop = ref(false);
 
 // Volume
-const { volume, volumeShown, effectiveVolume, muted, changeVolume, onUserVolumeUpdated, toggleMuted, onUserMutedUpdated } = usePlayerVolume(
+const { volume, volumeShown, effectiveVolume, muted, onUserVolumeUpdated, onUserMutedUpdated } = usePlayerVolume(
     computed(() => props.mid),
     helpTooltip,
+    interactWithControls,
 );
 
 // Internal tick for player config
@@ -957,15 +971,6 @@ const onTopBarExpand = () => {
         play();
     }
 };
-
-/**
- * Called when the user interacts with the controls
- */
-const interactWithControls = () => {
-    showControls.value = true;
-    lastControlsInteraction.value = Date.now();
-};
-
 /**
  * Called when the mouse enters the controls
  */
@@ -1723,116 +1728,80 @@ usePlayerMediaSession(
     playing,
 );
 
-/* Keyboard handler */
-
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPlayerVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    let caught = true;
-
-    const shifting = event.shiftKey;
-
-    switch (event.key) {
-        case "A":
-        case "a":
-            manageAlbums();
-            break;
-        case "i":
-        case "I":
-            openDescription();
-            break;
-        case "t":
-        case "T":
-            openTags();
-            break;
-        case "S":
-        case "s":
-            showConfig();
-            break;
-        case "M":
-        case "m":
-            toggleMuted();
-            break;
-        case " ":
-        case "K":
-        case "k":
-        case "Enter":
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        togglePlay: () => {
             togglePlayImmediate();
-            break;
-        case "ArrowUp":
-            if (!shifting) {
-                changeVolume(Math.min(1, volume.value + 0.05));
-            } else {
-                changeVolume(Math.min(1, volume.value + 0.01));
+            interactWithControls();
+            return true;
+        },
+        fastForward: () => {
+            setTime(currentTime.value + 5, true);
+
+            interactWithControls();
+
+            return true;
+        },
+        fastForwardSingleFrame: () => {
+            if (playing.value) {
+                return false;
             }
 
-            if (muted.value) {
-                muted.value = false;
-                onUserMutedUpdated();
-            }
-            break;
-        case "ArrowDown":
-            if (!shifting) {
-                changeVolume(Math.max(0, volume.value - 0.05));
-            } else {
-                changeVolume(Math.max(0, volume.value - 0.01));
+            setTime(currentTime.value + 1 / 30);
+
+            interactWithControls();
+
+            return true;
+        },
+        rewind: () => {
+            setTime(currentTime.value - 5, true);
+
+            interactWithControls();
+
+            return true;
+        },
+        rewindSingleFrame: () => {
+            if (playing.value) {
+                return false;
             }
 
-            if (muted.value) {
-                muted.value = false;
-                onUserMutedUpdated();
+            setTime(currentTime.value - 1 / 30);
+
+            interactWithControls();
+
+            return true;
+        },
+        resetTime: () => {
+            setTime(0, true);
+            interactWithControls();
+            return true;
+        },
+        goEnding: () => {
+            setTime(duration.value, true);
+            interactWithControls();
+            return true;
+        },
+        toggleLoop: () => {
+            if (isShort.value) {
+                return;
             }
-            break;
-        case "ArrowLeft":
-            if (shifting || event.altKey) {
-                if (props.prev || props.pagePrev) {
-                    goPrev();
-                } else {
-                    caught = false;
-                }
+
+            loop.value = !loop.value;
+
+            if (loop.value) {
+                showSnackBar($t("Loop enabled"));
             } else {
-                setTime(currentTime.value - 5, true);
+                showSnackBar($t("Loop disabled"));
             }
-            break;
-        case "ArrowRight":
-            if (shifting || event.altKey) {
-                if (props.next || props.pageNext) {
-                    goNext();
-                } else {
-                    caught = false;
-                }
-            } else {
-                setTime(currentTime.value + 5, true);
-            }
-            break;
-        case ".":
-            if (!playing.value) {
-                setTime(currentTime.value - 1 / 30);
-            }
-            break;
-        case ",":
-            if (!playing.value) {
-                setTime(currentTime.value + 1 / 30);
-            }
-            break;
-        case "Home":
-            if (event.altKey || shifting) {
-                caught = false;
-            } else {
-                setTime(0, true);
-            }
-            break;
-        case "End":
-            if (event.altKey || shifting) {
-                caught = false;
-            } else {
-                setTime(duration.value, true);
-            }
-            break;
-        case "V":
-        case "v":
+
+            emit("force-loop", loop.value);
+
+            interactWithControls();
+
+            return true;
+        },
+        toggleSliceLoop: () => {
             sliceLoop.value = !sliceLoop.value;
 
             if (sliceLoop.value) {
@@ -1840,57 +1809,48 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
             } else {
                 showSnackBar($t("Slice loop disabled"));
             }
-            break;
-        case "l":
-        case "L":
-            if (event.altKey || shifting || isShort.value) {
-                caught = false;
-            } else {
-                loop.value = !loop.value;
 
-                if (loop.value) {
-                    showSnackBar($t("Loop enabled"));
-                } else {
-                    showSnackBar($t("Loop disabled"));
-                }
+            interactWithControls();
 
-                emit("force-loop", loop.value);
-            }
-            break;
-        case "b":
-        case "B":
+            return true;
+        },
+        backBeginTimeSlice: () => {
             if (currentTimeSlice.value) {
                 setTime(currentTimeSlice.value.start, true);
             }
-            break;
-        case "j":
-        case "J":
+
+            interactWithControls();
+
+            return true;
+        },
+        nextTimeSlice: () => {
             if (currentTimeSlice.value) {
                 setTime(currentTimeSlice.value.end, true);
             }
-            break;
-        case "C":
-        case "c":
-            userControls.value = !userControls.value;
-            break;
-        case "n":
-        case "N":
-            if (canWrite.value) {
-                timeSlicesEdit.value = true;
+
+            interactWithControls();
+
+            return true;
+        },
+        timeSlices: () => {
+            if (!canWrite.value) {
+                return false;
             }
-            break;
-        case "x":
-        case "X":
-            toggleAutoNext();
-            break;
-        default:
-            caught = false;
-    }
 
-    if (caught) {
-        interactWithControls();
-    }
+            timeSlicesEdit.value = true;
 
-    return caught;
-}, PLAYER_KEYBOARD_HANDLER_PRIORITY);
+            interactWithControls();
+
+            return true;
+        },
+        togglePlayerControlVisibility: () => {
+            userControls.value = !userControls.value;
+
+            interactWithControls();
+
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPlayerVisible(),
+);
 </script>

@@ -37,9 +37,9 @@ import { computed, ref, useTemplateRef } from "vue";
 import { EVENT_NAME_AUTH_CHANGED } from "@/global-state/app-events";
 import VaultSearchInput from "../utils/VaultSearchInput.vue";
 import { onApplicationEvent } from "@/composables/on-app-event";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { useI18n } from "@/composables/use-i18n";
 import { getAuthStatus, isVaultLocked } from "@/global-state/auth";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 // Translation function
 const { $t } = useI18n();
@@ -145,41 +145,34 @@ const focusSearch = () => {
     searchInput.value?.focus();
 };
 
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !event.key) {
-        return false;
-    }
-
-    if (event.key.toUpperCase() === "M" && event.ctrlKey) {
-        emit("menu-focus");
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "F" && event.ctrlKey) {
-        focusSearch();
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "S" && event.ctrlKey) {
-        if (event.shiftKey) {
-            accountSettings();
-        } else {
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        menu: () => {
+            emit("menu-focus");
+            return true;
+        },
+        search: () => {
+            focusSearch();
+            return true;
+        },
+        vaultSettings: () => {
             vaultSettings();
-        }
-
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "H" && event.ctrlKey && event.shiftKey) {
-        help();
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "Q" && event.ctrlKey) {
-        logout();
-        return true;
-    }
-
-    return false;
-});
+            return true;
+        },
+        accountSettings: () => {
+            accountSettings();
+            return true;
+        },
+        help: () => {
+            help();
+            return true;
+        },
+        closeVault: () => {
+            logout();
+            return true;
+        },
+    },
+    () => !isVaultLocked(),
+);
 </script>

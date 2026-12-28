@@ -66,7 +66,6 @@ import PageLoaderFiller from "./common/PageLoaderFiller.vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useRequestId } from "@/composables/use-request-id";
 import { usePageLastRowPadding } from "@/composables/use-page-last-row-padding";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { onPageLoad, onPageUnload } from "@/global-state/pages";
 import { getCurrentMediaId, loadCurrentMedia, updateListItemFromPartialMetadata } from "@/global-state/media";
@@ -80,6 +79,7 @@ import {
     navigationGoToPage,
     navigationRefreshSeed,
 } from "@/global-state/navigation";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 // Ref to the container element
 const container = useTemplateRef("container");
@@ -464,44 +464,34 @@ const { lastRowPadding } = usePageLastRowPadding(
     computed(() => pageItems.value.length),
 );
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 20;
-
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPageVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    if (event.key === "Home") {
-        if (pageItems.value.length > 0) {
-            goToMedia(pageItems.value[0].id);
-        }
-        return true;
-    }
-
-    if (event.key === "End") {
-        if (pageItems.value.length > 0) {
-            goToMedia(pageItems.value[pageItems.value.length - 1].id);
-        }
-        return true;
-    }
-
-    if (event.key === "ArrowLeft") {
-        prevMedia();
-        return true;
-    }
-
-    if (event.key === "ArrowRight") {
-        nextMedia();
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "R") {
-        refreshSeed();
-        return true;
-    }
-
-    return false;
-}, KEYBOARD_HANDLER_PRIORITY);
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        previous: () => {
+            prevMedia();
+            return true;
+        },
+        next: () => {
+            nextMedia();
+            return true;
+        },
+        goFirst: () => {
+            if (pageItems.value.length > 0) {
+                goToMedia(pageItems.value[0].id);
+            }
+            return true;
+        },
+        goLast: () => {
+            if (pageItems.value.length > 0) {
+                goToMedia(pageItems.value[pageItems.value.length - 1].id);
+            }
+            return true;
+        },
+        reroll: () => {
+            refreshSeed();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible(),
+);
 </script>

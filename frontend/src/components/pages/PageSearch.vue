@@ -219,13 +219,13 @@ import { useI18n } from "@/composables/use-i18n";
 import { usePageLastRowPadding } from "@/composables/use-page-last-row-padding";
 import { useInterval } from "@/composables/use-interval";
 import { onApplicationEvent } from "@/composables/on-app-event";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { onPageLoad, onPageUnload } from "@/global-state/pages";
 import { getCurrentAlbumData } from "@/global-state/album";
 import { LOAD_RETRY_DELAY } from "@/constants";
 import { getAuthStatus, isVaultLocked } from "@/global-state/auth";
 import { getNavigationStatus, isPageVisible, navigationChangeSearchParams, navigationClickOnMedia } from "@/global-state/navigation";
 import { getCurrentMediaId, updateListItemFromPartialMetadata } from "@/global-state/media";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const ImageSelectBox = defineAsyncComponent({
     loader: () => import("./common/ImageSelectBox.vue"),
@@ -2052,28 +2052,18 @@ const skipTagSuggestions = () => {
     }
 };
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 20;
-
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPageVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    if (props.inModal) {
-        return false;
-    }
-
-    if (event.key === "ArrowLeft") {
-        prevMedia();
-        return true;
-    }
-
-    if (event.key === "ArrowRight") {
-        nextMedia();
-        return true;
-    }
-
-    return false;
-}, KEYBOARD_HANDLER_PRIORITY);
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        previous: () => {
+            prevMedia();
+            return true;
+        },
+        next: () => {
+            nextMedia();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible() && !props.inModal,
+);
 </script>

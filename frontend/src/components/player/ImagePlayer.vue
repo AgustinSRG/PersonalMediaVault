@@ -225,6 +225,7 @@ import { usePlayerCommonControls } from "@/composables/use-player-common-control
 import { usePlayerAutoNext } from "@/composables/use-player-auto-next";
 import { isPlayerVisible } from "@/global-state/navigation";
 import { getNextPrefetchData } from "@/global-state/next-pre-fetch.ts";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const PlayerContextMenu = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerContextMenu.vue"),
@@ -386,6 +387,20 @@ const emit = defineEmits<{
 const { expandedTitle, expandedAlbum, helpTooltip, enterTooltip, leaveTooltip, clearTooltip, goNext, goPrev, toggleFullScreen } =
     usePlayerCommon(props, emit, fullscreen);
 
+// Show cursor?
+const cursorShown = ref(false);
+
+// Timestamp of the last interaction with the player controls
+const lastControlsInteraction = ref(Date.now());
+
+/**
+ * Called when the user interacted with the player controls
+ */
+const interactWithControls = () => {
+    lastControlsInteraction.value = Date.now();
+    cursorShown.value = true;
+};
+
 // Player common controls
 const {
     hasAttachments,
@@ -405,14 +420,19 @@ const {
     manageAlbums,
     refreshDescription,
     clickControls,
-} = usePlayerCommonControls(props, emit, {
-    displayTagList,
-    displayDescription,
-    contextMenu,
-});
+} = usePlayerCommonControls(
+    props,
+    emit,
+    {
+        displayTagList,
+        displayDescription,
+        contextMenu,
+    },
+    interactWithControls,
+);
 
 // Auto-next
-const { clearAutoNextTimer, setupAutoNextTimer, toggleAutoNext } = usePlayerAutoNext(
+const { clearAutoNextTimer, setupAutoNextTimer } = usePlayerAutoNext(
     props,
     ref(true),
     {
@@ -456,9 +476,6 @@ const imageLeft = ref("0");
 const imageWidth = ref("auto");
 const imageHeight = ref("auto");
 
-// Timestamp of the last interaction with the player controls
-const lastControlsInteraction = ref(Date.now());
-
 // True if the mouse is in the player controls
 const mouseInControls = ref(false);
 
@@ -485,9 +502,6 @@ const scrollGrabX = ref(0);
 const scrollGrabY = ref(0);
 const scrollGrabTop = ref(0);
 const scrollGrabLeft = ref(0);
-
-// Show cursor?
-const cursorShown = ref(false);
 
 // URL of the next image to pre-fetch it
 const prefetchURL = ref("");
@@ -788,14 +802,6 @@ const clickPlayer = () => {
 };
 
 /**
- * Called when the user interacted with the player controls
- */
-const interactWithControls = () => {
-    lastControlsInteraction.value = Date.now();
-    cursorShown.value = true;
-};
-
-/**
  * Called when the user enters the controls
  */
 const enterControls = () => {
@@ -1047,7 +1053,7 @@ usePlayerMediaSession(["nexttrack", "previoustrack"], (event: MediaSessionAction
 });
 
 useGlobalKeyboardHandler((event: KeyboardEvent) => {
-    if (isVaultLocked() || !isPlayerVisible() || !event.key || (event.ctrlKey && event.key !== "+" && event.key !== "-")) {
+    if (isVaultLocked() || !isPlayerVisible() || !event.key || event.ctrlKey) {
         return false;
     }
 
@@ -1056,44 +1062,24 @@ useGlobalKeyboardHandler((event: KeyboardEvent) => {
     const shifting = event.shiftKey;
 
     switch (event.key) {
-        case "A":
-        case "a":
-            manageAlbums();
-            break;
-        case "i":
-        case "I":
-            openDescription();
-            break;
-        case "t":
-        case "T":
-            openTags();
-            break;
-        case "S":
-        case "s":
-            showConfig();
-            break;
         case "ArrowUp":
-            incrementImageScroll(-40);
+            if (shifting || event.altKey || !incrementImageScroll(-40)) {
+                caught = false;
+            }
             break;
         case "ArrowDown":
-            incrementImageScroll(40);
+            if (shifting || event.altKey || !incrementImageScroll(40)) {
+                caught = false;
+            }
             break;
         case "ArrowLeft":
             if (shifting || event.altKey || !tryHorizontalScroll(-40)) {
-                if (props.prev || props.pagePrev) {
-                    goPrev();
-                } else {
-                    caught = false;
-                }
+                caught = false;
             }
             break;
         case "ArrowRight":
             if (shifting || event.altKey || !tryHorizontalScroll(40)) {
-                if (props.next || props.pageNext) {
-                    goNext();
-                } else {
-                    caught = false;
-                }
+                caught = false;
             }
             break;
         case "Home":
@@ -1122,44 +1108,6 @@ useGlobalKeyboardHandler((event: KeyboardEvent) => {
                 }
             }
             break;
-        case " ":
-        case "K":
-        case "k":
-        case "Enter":
-            toggleFit();
-            scaleShown.value = true;
-            helpTooltip.value = "scale";
-            break;
-        case "+":
-            changeScale(Math.min(1, scale.value + (shifting ? SCALE_STEP_MIN : SCALE_STEP)));
-            scaleShown.value = true;
-            helpTooltip.value = "scale";
-            fit.value = false;
-            onUserFitUpdated();
-            break;
-        case "-":
-            changeScale(Math.max(0, scale.value - (shifting ? SCALE_STEP_MIN : SCALE_STEP)));
-            scaleShown.value = true;
-            helpTooltip.value = "scale";
-            fit.value = false;
-            onUserFitUpdated();
-            break;
-        case "C":
-        case "c":
-            showControls.value = !showControls.value;
-            break;
-        case "n":
-        case "N":
-            if (canWrite.value) {
-                notesEditMode.value = !notesEditMode.value;
-            } else {
-                notesEditMode.value = false;
-            }
-            break;
-        case "x":
-        case "X":
-            toggleAutoNext();
-            break;
         default:
             caught = false;
     }
@@ -1170,6 +1118,80 @@ useGlobalKeyboardHandler((event: KeyboardEvent) => {
 
     return caught;
 }, PLAYER_KEYBOARD_HANDLER_PRIORITY);
+
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        toggleFit: () => {
+            toggleFit();
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            interactWithControls();
+            return true;
+        },
+        scaleUp: () => {
+            changeScale(Math.min(1, scale.value + SCALE_STEP));
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            fit.value = false;
+            onUserFitUpdated();
+            interactWithControls();
+            return true;
+        },
+        scaleUpSmall: () => {
+            changeScale(Math.min(1, scale.value + SCALE_STEP_MIN));
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            fit.value = false;
+            onUserFitUpdated();
+            interactWithControls();
+            return true;
+        },
+        scaleDown: () => {
+            changeScale(Math.max(0, scale.value - SCALE_STEP));
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            fit.value = false;
+            onUserFitUpdated();
+            interactWithControls();
+            return true;
+        },
+        scaleDownSmall: () => {
+            changeScale(Math.max(0, scale.value - SCALE_STEP_MIN));
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            fit.value = false;
+            onUserFitUpdated();
+            interactWithControls();
+            return true;
+        },
+        resetScale: () => {
+            changeScale(0.5);
+            scaleShown.value = true;
+            helpTooltip.value = "scale";
+            fit.value = false;
+            onUserFitUpdated();
+            interactWithControls();
+            return true;
+        },
+        togglePlayerControlVisibility: () => {
+            showControls.value = !showControls.value;
+            interactWithControls();
+            return true;
+        },
+        imageNotes: () => {
+            if (canWrite.value) {
+                notesEditMode.value = !notesEditMode.value;
+            } else {
+                notesEditMode.value = false;
+            }
+
+            interactWithControls();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPlayerVisible(),
+);
 
 /**
  * Called to pre-fetch the next image in an album, for faster load times

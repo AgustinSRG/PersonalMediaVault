@@ -319,6 +319,7 @@ import { usePlayerSubtitles } from "@/composables/use-player-subtitles";
 import { showSnackBar } from "@/global-state/snack-bar";
 import { isPlayerVisible } from "@/global-state/navigation";
 import { usePlayerVolume } from "@/composables/use-player-volume.ts";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const PlayerContextMenu = defineAsyncComponent({
     loader: () => import("@/components/player/common/PlayerContextMenu.vue"),
@@ -513,6 +514,23 @@ const emit = defineEmits<{
 const { expandedTitle, expandedAlbum, helpTooltip, enterTooltip, leaveTooltip, clearTooltip, goNext, goPrev, toggleFullScreen } =
     usePlayerCommon(props, emit, fullscreen);
 
+// True to show controls
+const showControls = ref(true);
+
+// Timestamp of the last interaction with the controls
+const lastControlsInteraction = ref(Date.now());
+
+// True if the mouse is on the controls
+const mouseInControls = ref(false);
+
+/**
+ * Called when the user interacts with the controls
+ */
+const interactWithControls = () => {
+    showControls.value = true;
+    lastControlsInteraction.value = Date.now();
+};
+
 // Player common controls
 const {
     hasAttachments,
@@ -532,17 +550,22 @@ const {
     manageAlbums,
     refreshDescription,
     clickControls,
-} = usePlayerCommonControls(props, emit, {
-    displayTagList,
-    displayDescription,
-    contextMenu,
-});
+} = usePlayerCommonControls(
+    props,
+    emit,
+    {
+        displayTagList,
+        displayDescription,
+        contextMenu,
+    },
+    interactWithControls,
+);
 
 // Is a short audio? (forced loop, auto-next)
 const isShort = ref(false);
 
 // Auto-next
-const { clearAutoNextTimer, setupAutoNextTimer, toggleAutoNext } = usePlayerAutoNext(
+const { clearAutoNextTimer, setupAutoNextTimer } = usePlayerAutoNext(
     props,
     isShort,
     {
@@ -631,15 +654,6 @@ const tooltipEventX = ref(0);
 // Image to display for the timeline tooltip
 const tooltipImage = ref("");
 
-// True to show controls
-const showControls = ref(true);
-
-// Timestamp of the last interaction with the controls
-const lastControlsInteraction = ref(Date.now());
-
-// True if the mouse is on the controls
-const mouseInControls = ref(false);
-
 // Loop audio when ended?
 const loop = ref(false);
 
@@ -647,9 +661,10 @@ const loop = ref(false);
 const currentResolution = ref(-1);
 
 // Volume
-const { volume, volumeShown, effectiveVolume, muted, changeVolume, onUserVolumeUpdated, toggleMuted, onUserMutedUpdated } = usePlayerVolume(
+const { volume, volumeShown, effectiveVolume, muted, onUserVolumeUpdated, onUserMutedUpdated } = usePlayerVolume(
     computed(() => props.mid),
     helpTooltip,
+    interactWithControls,
 );
 
 // Internal tick for player config
@@ -1030,14 +1045,6 @@ const onTopBarExpand = () => {
     } else if (!expandedAlbum.value) {
         play();
     }
-};
-
-/**
- * Called when the user interacts with the controls
- */
-const interactWithControls = () => {
-    showControls.value = true;
-    lastControlsInteraction.value = Date.now();
 };
 
 /**
@@ -2010,7 +2017,7 @@ usePlayerMediaSession(
 /* Keyboard handler */
 
 useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPlayerVisible() || !event.key || (event.ctrlKey && event.key !== "+" && event.key !== "-")) {
+    if (isVaultLocked() || !isPlayerVisible() || !event.key || event.ctrlKey) {
         return false;
     }
 
@@ -2019,108 +2026,24 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
     const shifting = event.shiftKey;
 
     switch (event.key) {
-        case "A":
-        case "a":
-            manageAlbums();
-            break;
-        case "i":
-        case "I":
-            openDescription();
-            break;
-        case "t":
-        case "T":
-            openTags();
-            break;
-        case "S":
-        case "s":
-            showConfig();
-            break;
-        case "M":
-        case "m":
-            toggleMuted();
-            break;
-        case " ":
-        case "K":
-        case "k":
-        case "Enter":
-            togglePlayImmediate();
-            break;
         case "ArrowUp":
-            if (!shifting) {
-                if (incrementVerticalScroll(-40)) {
-                    break;
-                }
-                changeVolume(Math.min(1, volume.value + 0.05));
-            } else {
-                changeVolume(Math.min(1, volume.value + 0.01));
-            }
-            if (muted.value) {
-                muted.value = false;
-                onUserMutedUpdated();
+            if (shifting || event.altKey || !incrementVerticalScroll(-40)) {
+                caught = false;
             }
             break;
         case "ArrowDown":
-            if (!shifting) {
-                if (incrementVerticalScroll(40)) {
-                    break;
-                }
-                changeVolume(Math.max(0, volume.value - 0.05));
-            } else {
-                changeVolume(Math.max(0, volume.value - 0.01));
-            }
-            if (muted.value) {
-                muted.value = false;
-                onUserMutedUpdated();
+            if (shifting || event.altKey || !incrementVerticalScroll(40)) {
+                caught = false;
             }
             break;
         case "ArrowLeft":
-            if (shifting || event.altKey) {
-                if (props.prev || props.pagePrev) {
-                    goPrev();
-                } else {
-                    caught = false;
-                }
-            } else if (!incrementHorizontalScroll(-40)) {
-                if (isShort.value) {
-                    if (props.prev || props.pagePrev) {
-                        goPrev();
-                    } else {
-                        caught = false;
-                    }
-                } else {
-                    setTime(currentTime.value - 5, true);
-                }
+            if (shifting || event.altKey || !incrementHorizontalScroll(-40)) {
+                caught = false;
             }
             break;
-
         case "ArrowRight":
-            if (shifting || event.altKey) {
-                if (props.next || props.pageNext) {
-                    goNext();
-                } else {
-                    caught = false;
-                }
-            } else if (!incrementHorizontalScroll(40)) {
-                if (isShort.value) {
-                    if (props.next || props.pageNext) {
-                        goNext();
-                    } else {
-                        caught = false;
-                    }
-                } else {
-                    setTime(currentTime.value + 5, true);
-                }
-            }
-            break;
-
-        case ".":
-            if (!playing.value) {
-                setTime(currentTime.value - 1 / 30);
-            }
-            break;
-        case ",":
-            if (!playing.value) {
-                setTime(currentTime.value + 1 / 30);
+            if (shifting || event.altKey || !incrementHorizontalScroll(40)) {
+                caught = false;
             }
             break;
         case "Home":
@@ -2131,7 +2054,7 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
                     caught = false;
                 }
             } else if (!incrementHorizontalScroll("home")) {
-                setTime(0, true);
+                caught = false;
             }
             break;
         case "End":
@@ -2142,80 +2065,8 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
                     caught = false;
                 }
             } else if (!incrementHorizontalScroll("end")) {
-                setTime(duration.value, true);
-            }
-            break;
-        case "V":
-        case "v":
-            sliceLoop.value = !sliceLoop.value;
-
-            if (sliceLoop.value) {
-                showSnackBar($t("Slice loop enabled"));
-            } else {
-                showSnackBar($t("Slice loop disabled"));
-            }
-            break;
-        case "l":
-        case "L":
-            if (event.altKey || shifting || isShort.value) {
                 caught = false;
-            } else {
-                loop.value = !loop.value;
-
-                if (loop.value) {
-                    showSnackBar($t("Loop enabled"));
-                } else {
-                    showSnackBar($t("Loop disabled"));
-                }
-
-                emit("force-loop", loop.value);
             }
-            break;
-        case "b":
-        case "B":
-            if (currentTimeSlice.value) {
-                setTime(currentTimeSlice.value.start, true);
-            }
-            break;
-        case "j":
-        case "J":
-            if (currentTimeSlice.value) {
-                setTime(currentTimeSlice.value.end, true);
-            }
-            break;
-        case "C":
-        case "c":
-            userControls.value = !userControls.value;
-            break;
-        case "+":
-            scaleUpVideo(shifting);
-
-            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
-
-            onScaleUpdated();
-            break;
-        case "-":
-            scaleDownVideo(shifting);
-
-            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
-
-            onScaleUpdated();
-            break;
-        case "n":
-        case "N":
-            if (canWrite.value) {
-                timeSlicesEdit.value = true;
-            }
-            break;
-        case "x":
-        case "X":
-            toggleAutoNext();
-            break;
-        case "z":
-        case "Z":
-            scale.value = 1;
-            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
-            onScaleUpdated();
             break;
         default:
             caught = false;
@@ -2227,4 +2078,183 @@ useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
 
     return caught;
 }, PLAYER_KEYBOARD_HANDLER_PRIORITY);
+
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        togglePlay: () => {
+            togglePlayImmediate();
+            interactWithControls();
+            return true;
+        },
+        fastForward: () => {
+            setTime(currentTime.value + 5, true);
+
+            interactWithControls();
+
+            return true;
+        },
+        fastForwardSingleFrame: () => {
+            if (playing.value) {
+                return false;
+            }
+
+            setTime(currentTime.value + 1 / 30);
+
+            interactWithControls();
+
+            return true;
+        },
+        rewind: () => {
+            setTime(currentTime.value - 5, true);
+
+            interactWithControls();
+
+            return true;
+        },
+        rewindSingleFrame: () => {
+            if (playing.value) {
+                return false;
+            }
+
+            setTime(currentTime.value - 1 / 30);
+
+            interactWithControls();
+
+            return true;
+        },
+        resetTime: () => {
+            setTime(0, true);
+            interactWithControls();
+            return true;
+        },
+        goEnding: () => {
+            setTime(duration.value, true);
+            interactWithControls();
+            return true;
+        },
+        toggleLoop: () => {
+            if (isShort.value) {
+                return;
+            }
+
+            loop.value = !loop.value;
+
+            if (loop.value) {
+                showSnackBar($t("Loop enabled"));
+            } else {
+                showSnackBar($t("Loop disabled"));
+            }
+
+            emit("force-loop", loop.value);
+
+            interactWithControls();
+
+            return true;
+        },
+        toggleSliceLoop: () => {
+            sliceLoop.value = !sliceLoop.value;
+
+            if (sliceLoop.value) {
+                showSnackBar($t("Slice loop enabled"));
+            } else {
+                showSnackBar($t("Slice loop disabled"));
+            }
+
+            interactWithControls();
+
+            return true;
+        },
+        backBeginTimeSlice: () => {
+            if (currentTimeSlice.value) {
+                setTime(currentTimeSlice.value.start, true);
+            }
+
+            interactWithControls();
+
+            return true;
+        },
+        nextTimeSlice: () => {
+            if (currentTimeSlice.value) {
+                setTime(currentTimeSlice.value.end, true);
+            }
+
+            interactWithControls();
+
+            return true;
+        },
+        timeSlices: () => {
+            if (!canWrite.value) {
+                return false;
+            }
+
+            timeSlicesEdit.value = true;
+
+            interactWithControls();
+
+            return true;
+        },
+        scaleUp: () => {
+            scaleUpVideo(false);
+
+            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
+
+            onScaleUpdated();
+
+            interactWithControls();
+
+            return true;
+        },
+        scaleUpSmall: () => {
+            scaleUpVideo(true);
+
+            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
+
+            onScaleUpdated();
+
+            interactWithControls();
+
+            return true;
+        },
+        scaleDown: () => {
+            scaleDownVideo(false);
+
+            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
+
+            onScaleUpdated();
+
+            interactWithControls();
+
+            return true;
+        },
+        scaleDownSmall: () => {
+            scaleDownVideo(true);
+
+            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
+
+            onScaleUpdated();
+
+            interactWithControls();
+
+            return true;
+        },
+        resetScale: () => {
+            scale.value = 1;
+            showSnackBar($t("Scale") + ": " + renderScale(scale.value));
+            onScaleUpdated();
+
+            interactWithControls();
+
+            return true;
+        },
+        togglePlayerControlVisibility: () => {
+            userControls.value = !userControls.value;
+
+            interactWithControls();
+
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPlayerVisible(),
+);
 </script>

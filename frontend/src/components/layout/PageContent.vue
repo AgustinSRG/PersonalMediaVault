@@ -192,7 +192,6 @@ import { usePagePreferences } from "@/composables/use-page-preferences";
 import { useI18n } from "@/composables/use-i18n";
 import { useUserPermissions } from "@/composables/use-user-permissions";
 import { onApplicationEvent } from "@/composables/on-app-event";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { LOADER_DISPLAY_DELAY } from "@/constants";
 import { isVaultLocked } from "@/global-state/auth";
 import {
@@ -204,6 +203,7 @@ import {
     navigationGoToPageConditionalSplit,
 } from "@/global-state/navigation";
 import { getUniqueStringId } from "@/utils/unique-id.ts";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const PageHome = defineAsyncComponent({
     loader: () => import("@/components/pages/PageHome.vue"),
@@ -508,25 +508,18 @@ const onKeyDown = (e: KeyboardEvent) => {
     }
 };
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 10;
-
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPageVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    if (event.key.toUpperCase() === "Q") {
-        closePage();
-        return true;
-    }
-
-    if (event.key.toUpperCase() === "BACKSPACE") {
-        expandPage();
-        return true;
-    }
-
-    return false;
-}, KEYBOARD_HANDLER_PRIORITY);
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        closePage: () => {
+            closePage();
+            return true;
+        },
+        closePlayer: () => {
+            expandPage();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible(),
+);
 </script>

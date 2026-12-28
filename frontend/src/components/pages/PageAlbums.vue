@@ -122,11 +122,11 @@ import { usePageLastRowPadding } from "@/composables/use-page-last-row-padding";
 import { useUserPermissions } from "@/composables/use-user-permissions";
 import { useRequestId } from "@/composables/use-request-id";
 import { onApplicationEvent } from "@/composables/on-app-event";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { getAlbumsPageSearch, setAlbumsPageSearch } from "@/global-state/albums-search";
 import { LOAD_RETRY_DELAY, LOADER_DISPLAY_DELAY } from "@/constants";
 import { isVaultLocked } from "@/global-state/auth";
 import { getNavigationStatus, isPageVisible, navigationChangeSearchParams, navigationClickOnAlbum } from "@/global-state/navigation";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 // Ref to the container element
 const container = useTemplateRef("container");
@@ -544,41 +544,44 @@ const { lastRowPadding } = usePageLastRowPadding(
     computed(() => pageItems.value.length),
 );
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 20;
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        next: () => {
+            const navStatus = getNavigationStatus();
 
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    const navStatus = getNavigationStatus();
+            if (navStatus.media >= 0) {
+                return false;
+            }
 
-    if (isVaultLocked() || !isPageVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
+            if (page.value < totalPages.value - 1) {
+                changePage(page.value + 1);
+            }
 
-    if (event.key === "PageUp" || (event.key === "ArrowLeft" && navStatus.media < 0)) {
-        if (page.value > 0) {
-            changePage(page.value - 1);
-        }
-        return true;
-    }
+            return true;
+        },
+        previous: () => {
+            const navStatus = getNavigationStatus();
 
-    if (event.key === "PageDown" || (event.key === "ArrowRight" && navStatus.media < 0)) {
-        if (page.value < totalPages.value - 1) {
-            changePage(page.value + 1);
-        }
-        return true;
-    }
+            if (navStatus.media >= 0) {
+                return false;
+            }
 
-    if (event.key === "+") {
-        createAlbum();
-        return true;
-    }
+            if (page.value > 0) {
+                changePage(page.value - 1);
+            }
 
-    if (event.key.toUpperCase() === "R") {
-        refreshAlbums();
-        return true;
-    }
-
-    return false;
-}, KEYBOARD_HANDLER_PRIORITY);
+            return true;
+        },
+        createAlbum: () => {
+            createAlbum();
+            return true;
+        },
+        reroll: () => {
+            refreshAlbums();
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible(),
+);
 </script>

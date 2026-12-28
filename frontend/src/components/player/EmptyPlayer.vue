@@ -70,10 +70,7 @@ import PlayerControls from "./common/PlayerControls.vue";
 import PlayerLoader from "./common/PlayerLoader.vue";
 import { useI18n } from "@/composables/use-i18n";
 import type { PlayerLoadStatus } from "@/utils/player";
-import { PLAYER_KEYBOARD_HANDLER_PRIORITY, usePlayerCommon } from "@/composables/use-player-common";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
-import { isVaultLocked } from "@/global-state/auth";
-import { isPlayerVisible } from "@/global-state/navigation";
+import { usePlayerCommon } from "@/composables/use-player-common";
 
 // Translation
 const { $t } = useI18n();
@@ -183,35 +180,4 @@ const mouseLeavePlayer = () => {
 const leaveControls = () => {
     clearTooltip();
 };
-
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPlayerVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
-
-    let caught = true;
-
-    switch (event.key) {
-        case "ArrowLeft":
-            if (props.prev || props.pagePrev) {
-                goPrev();
-            } else {
-                caught = false;
-            }
-            break;
-
-        case "ArrowRight":
-            if (props.next || props.pageNext) {
-                goNext();
-            } else {
-                caught = false;
-            }
-            break;
-        default:
-            caught = false;
-    }
-
-    return caught;
-}, PLAYER_KEYBOARD_HANDLER_PRIORITY);
 </script>

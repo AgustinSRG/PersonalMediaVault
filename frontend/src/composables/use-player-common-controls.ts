@@ -9,6 +9,9 @@ import { useUserPermissions } from "./use-user-permissions";
 import { onApplicationEvent } from "./on-app-event";
 import { EVENT_NAME_RELATED_MEDIA_UPDATED } from "@/global-state/app-events";
 import { getRelatedMediaList, getRelatedMediaSelf } from "@/global-state/related-media";
+import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
+import { isPlayerVisible } from "@/global-state/navigation";
+import { isVaultLocked } from "@/global-state/auth";
 
 /**
  * Required properties for common controls
@@ -138,6 +141,7 @@ export type PlayerCommonControlsComposable = {
  * @param props The props
  * @param emit The emit function
  * @param refs Required references to the component models and template
+ * @param interactWithControls Function to indicate user interaction with controls
  */
 export function usePlayerCommonControls(
     props: PlayerCommonControlsProps,
@@ -147,6 +151,7 @@ export function usePlayerCommonControls(
         displayDescription: Ref<boolean>;
         contextMenu: Readonly<ShallowRef<{ show: () => void; hide: () => void }>>;
     },
+    interactWithControls: () => void,
 ): PlayerCommonControlsComposable {
     // User permissions
     const { canWrite } = useUserPermissions();
@@ -292,6 +297,33 @@ export function usePlayerCommonControls(
             e.stopPropagation();
         }
     };
+
+    // Keyboard shortcuts
+    useKeyboardShortcuts(
+        {
+            openMediaAlbums: () => {
+                manageAlbums();
+                interactWithControls();
+                return true;
+            },
+            mediaDescription: () => {
+                openDescription();
+                interactWithControls();
+                return true;
+            },
+            mediaTags: () => {
+                openTags();
+                interactWithControls();
+                return true;
+            },
+            playerConfig: () => {
+                showConfig();
+                interactWithControls();
+                return true;
+            },
+        },
+        () => !isVaultLocked() && isPlayerVisible(),
+    );
 
     return {
         hasAttachments,

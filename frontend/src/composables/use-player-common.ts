@@ -8,10 +8,10 @@ import type { HelpTooltipType } from "@/utils/player-tooltip";
 import { isTouchDevice } from "@/utils/touch";
 import type { Ref } from "vue";
 import { ref, watch } from "vue";
-import { useGlobalKeyboardHandler } from "./use-global-keyboard-handler";
 import { isVaultLocked } from "@/global-state/auth";
 import { isPlayerVisible, navigationGoToRelatedMedia } from "@/global-state/navigation";
 import { getCurrentMediaId } from "@/global-state/media";
+import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
 
 /**
  * Common player props
@@ -202,57 +202,42 @@ export function usePlayerCommon(props: PlayerCommonProps, emit: PlayerCommonEmit
         fullScreen.value = !fullScreen.value;
     };
 
-    // Global keyboard handler
-    useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-        if (isVaultLocked() || !isPlayerVisible() || !event.key || event.ctrlKey) {
-            return false;
-        }
-        let caught = true;
+    // Keyboard shortcuts
+    useKeyboardShortcuts(
+        {
+            toggleFullScreen: () => {
+                toggleFullScreen();
+                return true;
+            },
+            openRelatedMedia: () => {
+                navigationGoToRelatedMedia(getCurrentMediaId());
+                return true;
+            },
+            previous: () => {
+                if (!props.prev && !props.pagePrev) {
+                    return false;
+                }
 
-        switch (event.key) {
-            case "F":
-            case "f":
-                if (event.altKey || event.shiftKey) {
-                    caught = false;
-                } else {
-                    toggleFullScreen();
+                goPrev();
+
+                return true;
+            },
+            next: () => {
+                if (!props.next && !props.pageNext) {
+                    return false;
                 }
-                break;
-            case "p":
-            case "P":
-                if (event.altKey || event.shiftKey) {
-                    caught = false;
-                } else {
-                    navigationGoToRelatedMedia(getCurrentMediaId());
-                }
-                break;
-            case "PageUp":
-                if (event.altKey || event.shiftKey) {
-                    caught = false;
-                } else if (props.prev || props.pagePrev) {
-                    goPrev();
-                } else {
-                    caught = false;
-                }
-                break;
-            case "PageDown":
-                if (event.altKey || event.shiftKey) {
-                    caught = false;
-                } else if (props.next || props.pageNext) {
-                    goNext();
-                } else {
-                    caught = false;
-                }
-                break;
-            case "Delete":
+
+                goNext();
+
+                return true;
+            },
+            deleteMedia: () => {
                 emit("delete");
-                break;
-            default:
-                caught = false;
-        }
-
-        return caught;
-    }, PLAYER_KEYBOARD_HANDLER_PRIORITY);
+                return true;
+            },
+        },
+        () => !isVaultLocked() && isPlayerVisible(),
+    );
 
     return {
         expandedTitle,

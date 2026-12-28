@@ -82,7 +82,6 @@ import { useI18n } from "@/composables/use-i18n";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { usePageLastRowPadding } from "@/composables/use-page-last-row-padding";
 import { useRequestId } from "@/composables/use-request-id";
-import { useGlobalKeyboardHandler } from "@/composables/use-global-keyboard-handler";
 import { onPageLoad, onPageUnload } from "@/global-state/pages";
 import { LOAD_RETRY_DELAY, LOADER_DISPLAY_DELAY } from "@/constants";
 import { isVaultLocked } from "@/global-state/auth";
@@ -95,6 +94,7 @@ import {
     navigationGoToPage,
 } from "@/global-state/navigation";
 import { updateListItemFromPartialMetadata } from "@/global-state/media";
+import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 // Ref to the container element
 const container = useTemplateRef("container");
@@ -513,55 +513,50 @@ const { lastRowPadding } = usePageLastRowPadding(
     computed(() => pageItems.value.length),
 );
 
-// Priority for the global keyboard handler
-const KEYBOARD_HANDLER_PRIORITY = 20;
+// Keyboard shortcuts
+useKeyboardShortcuts(
+    {
+        previous: () => {
+            const navStatus = getNavigationStatus();
 
-// Global keyboard handler
-useGlobalKeyboardHandler((event: KeyboardEvent): boolean => {
-    if (isVaultLocked() || !isPageVisible() || !event.key || event.ctrlKey) {
-        return false;
-    }
+            if (navStatus.media >= 0) {
+                prevMedia();
+                return true;
+            }
 
-    const navStatus = getNavigationStatus();
+            if (page.value > 0) {
+                changePage(page.value - 1);
+            }
 
-    if (event.key === "PageUp" || (event.key === "ArrowLeft" && navStatus.media < 0)) {
-        if (page.value > 0) {
-            changePage(page.value - 1);
-        }
-        return true;
-    }
+            return true;
+        },
+        next: () => {
+            const navStatus = getNavigationStatus();
 
-    if (event.key === "PageDown" || (event.key === "ArrowRight" && navStatus.media < 0)) {
-        if (page.value < totalPages.value - 1) {
-            changePage(page.value + 1);
-        }
-        return true;
-    }
+            if (navStatus.media >= 0) {
+                nextMedia();
+                return true;
+            }
 
-    if (event.key === "Home") {
-        if (pageItems.value.length > 0) {
-            goToMedia(pageItems.value[0].id);
-        }
-        return true;
-    }
+            if (page.value < totalPages.value - 1) {
+                changePage(page.value + 1);
+            }
 
-    if (event.key === "End") {
-        if (pageItems.value.length > 0) {
-            goToMedia(pageItems.value[pageItems.value.length - 1].id);
-        }
-        return true;
-    }
-
-    if (event.key === "ArrowLeft") {
-        prevMedia();
-        return true;
-    }
-
-    if (event.key === "ArrowRight") {
-        nextMedia();
-        return true;
-    }
-
-    return false;
-}, KEYBOARD_HANDLER_PRIORITY);
+            return true;
+        },
+        goFirst: () => {
+            if (pageItems.value.length > 0) {
+                goToMedia(pageItems.value[0].id);
+            }
+            return true;
+        },
+        goLast: () => {
+            if (pageItems.value.length > 0) {
+                goToMedia(pageItems.value[pageItems.value.length - 1].id);
+            }
+            return true;
+        },
+    },
+    () => !isVaultLocked() && isPageVisible(),
+);
 </script>

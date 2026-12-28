@@ -1336,26 +1336,34 @@ const onContentScroll = () => {
  * @param event The keyboard event
  */
 const onKeyDown = (event: KeyboardEvent) => {
+    if (event.shiftKey) {
+        return;
+    }
+
     if (event.key === "ArrowLeft" || event.key === "PageUp") {
         event.preventDefault();
+        event.stopPropagation();
 
         goLeft();
 
         moveFocusToFirstRowElement();
     } else if (event.key === "ArrowRight" || event.key === "PageDown") {
         event.preventDefault();
+        event.stopPropagation();
 
         goRight();
 
         moveFocusToFirstRowElement();
     } else if (event.key === "Home") {
         event.preventDefault();
+        event.stopPropagation();
 
         goFirst();
 
         moveFocusToFirstRowElement();
     } else if (event.key === "End") {
         event.preventDefault();
+        event.stopPropagation();
 
         goLast();
 

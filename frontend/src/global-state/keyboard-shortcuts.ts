@@ -389,6 +389,14 @@ const KeyboardShortcutsRegistry = {
                     },
                 ],
             },
+            resetScale: {
+                getName: ($t) => $t("Reset image scale"),
+                keys: [
+                    {
+                        key: "Z",
+                    },
+                ],
+            },
             imageNotes: {
                 getName: ($t) => $t("Edit Image notes"),
                 keys: [

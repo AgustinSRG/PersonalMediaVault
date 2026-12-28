@@ -10,6 +10,9 @@ import type { MediaListItem } from "@/api/models";
 import { useI18n } from "./use-i18n";
 import { renderAutoNext } from "@/utils/player-config";
 import { showSnackBar } from "@/global-state/snack-bar";
+import { useKeyboardShortcuts } from "./use-keyboard-shortcuts";
+import { isVaultLocked } from "@/global-state/auth";
+import { isPlayerVisible } from "@/global-state/navigation";
 
 /**
  * Required props for player auto-next
@@ -136,6 +139,16 @@ export function usePlayerAutoNext(
 
         setupAutoNextTimer();
     };
+
+    useKeyboardShortcuts(
+        {
+            toggleAutoNext: () => {
+                toggleAutoNext();
+                return true;
+            },
+        },
+        () => !isVaultLocked() && isPlayerVisible(),
+    );
 
     return {
         clearAutoNextTimer,
