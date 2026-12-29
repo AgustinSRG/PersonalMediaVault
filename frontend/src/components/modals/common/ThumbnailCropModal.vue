@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { onBeforeUnmount, onMounted, reactive, ref, useTemplateRef, watch } from "vue";
-import LoadingOverlay from "../layout/LoadingOverlay.vue";
+import LoadingOverlay from "@/components/layout/LoadingOverlay.vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 import { onDocumentEvent } from "@/composables/on-document-event";

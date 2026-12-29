@@ -120,7 +120,7 @@ import {
 import { extractTagNameFromError, removeDuplicatedTagNames, splitTagNamesInBatches } from "@/utils/tags-bulk";
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Translation function

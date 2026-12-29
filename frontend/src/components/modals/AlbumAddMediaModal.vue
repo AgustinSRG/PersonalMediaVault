@@ -89,7 +89,7 @@ import { indicateAlbumMetadataChanged } from "@/global-state/album";
 import { getUniqueStringId } from "@/utils/unique-id.ts";
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Translation function

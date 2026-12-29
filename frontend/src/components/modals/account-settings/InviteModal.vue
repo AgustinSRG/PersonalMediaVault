@@ -138,7 +138,7 @@ import { showSnackBar } from "@/global-state/snack-bar";
 import { LOAD_RETRY_DELAY } from "@/constants";
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Translation function

@@ -69,11 +69,11 @@ import { showSnackBarRight } from "@/global-state/snack-bar";
 import { getImageNotes, getImageNotesMediaId, setImageNotes } from "@/global-state/img-notes";
 
 const SaveChangesAskModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/SaveChangesAskModal.vue"),
+    loader: () => import("@/components/modals/common/SaveChangesAskModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Ref to the container element

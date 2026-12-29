@@ -162,7 +162,7 @@ const AlbumCreateModal = defineAsyncComponent({
 });
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 /**

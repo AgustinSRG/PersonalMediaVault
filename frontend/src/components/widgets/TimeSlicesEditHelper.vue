@@ -143,7 +143,7 @@ import { showSnackBar } from "@/global-state/snack-bar";
 import { getCurrentMediaData, loadCurrentMedia, modifyCurrentMediaData } from "@/global-state/media";
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Ref to the container element

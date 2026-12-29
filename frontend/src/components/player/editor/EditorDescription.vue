@@ -68,11 +68,11 @@ import { getCurrentMediaData, modifyCurrentMediaData } from "@/global-state/medi
 import { LOAD_RETRY_DELAY } from "@/constants";
 
 const SaveChangesAskModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/SaveChangesAskModal.vue"),
+    loader: () => import("@/components/modals/common/SaveChangesAskModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 // Ref to the container element

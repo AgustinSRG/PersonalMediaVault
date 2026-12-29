@@ -153,7 +153,7 @@ import { getCurrentMediaData, modifyCurrentMediaData } from "@/global-state/medi
 import { getNavigationStatus } from "@/global-state/navigation";
 
 const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ErrorMessageModal.vue"),
+    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
 });
 
 const AttachmentDeleteModal = defineAsyncComponent({

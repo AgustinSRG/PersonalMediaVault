@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import YesNoModal from "./common/YesNoModal.vue";
+import YesNoModal from "./YesNoModal.vue";
 import { useI18n } from "@/composables/use-i18n";
 
 // Translation function

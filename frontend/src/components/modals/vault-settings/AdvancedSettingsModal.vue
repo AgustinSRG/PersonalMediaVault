@@ -243,7 +243,7 @@ import { setNamedTimeout, clearNamedTimeout } from "@/utils/named-timeouts";
 import { onMounted, ref, useTemplateRef, watch } from "vue";
 import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import SaveChangesAskModal from "@/components/modals/SaveChangesAskModal.vue";
+import SaveChangesAskModal from "@/components/modals/common/SaveChangesAskModal.vue";
 import { apiConfigGetConfig, apiConfigSetConfig } from "@/api/api-config";
 import type { ImageResolutionStandardToggleable, VideoResolutionStandardToggleable } from "@/utils/resolutions";
 import { STANDARD_IMAGE_RESOLUTIONS, STANDARD_VIDEO_RESOLUTIONS } from "@/utils/resolutions";
