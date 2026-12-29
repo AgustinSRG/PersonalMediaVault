@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { onMounted, ref, useTemplateRef } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";

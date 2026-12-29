@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import type { PropType } from "vue";
 import { useI18n } from "@/composables/use-i18n";

@@ -84,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef, watch } from "vue";
 import { apiAdminCreateAccount } from "@/api/api-admin";

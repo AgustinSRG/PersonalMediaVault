@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { emitAppEvent, EVENT_NAME_ALBUMS_CHANGED } from "@/global-state/app-events";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef } from "vue";

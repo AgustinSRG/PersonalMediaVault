@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { emitAppEvent, EVENT_NAME_UNAUTHORIZED } from "@/global-state/app-events";
 import { getFrontendUrl } from "@/utils/api";
 import { makeNamedApiRequest, abortNamedApiRequest } from "@asanrom/request-browser";

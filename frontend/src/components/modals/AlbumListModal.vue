@@ -127,7 +127,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialogContainer from "./common/ModalDialogContainer.vue";
+import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import {
     emitAppEvent,
     EVENT_NAME_ALBUMS_LIST_UPDATE,

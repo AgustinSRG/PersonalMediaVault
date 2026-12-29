@@ -202,18 +202,6 @@ const ClearBrowserDataModal = defineAsyncComponent({
     loader: () => import("@/components/modals/ClearBrowserDataModal.vue"),
 });
 
-const HelpHubDropdown = defineAsyncComponent({
-    loader: () => import("@/components/dropdowns/HelpHubDropdown.vue"),
-});
-
-const AboutModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AboutModal.vue"),
-});
-
-const KeyboardShortcutsModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/KeyboardShortcutsModal.vue"),
-});
-
 const BatchOperationModal = defineAsyncComponent({
     loader: () => import("@/components/modals/BatchOperationModal.vue"),
 });
@@ -224,6 +212,18 @@ const InviteModal = defineAsyncComponent({
 
 const AccountSecuritySettingsModal = defineAsyncComponent({
     loader: () => import("@/components/modals/AccountSecuritySettingsModal.vue"),
+});
+
+const HelpHubDropdown = defineAsyncComponent({
+    loader: () => import("@/components/dropdowns/HelpHubDropdown.vue"),
+});
+
+const AboutModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/help/AboutModal.vue"),
+});
+
+const KeyboardShortcutsModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/help/KeyboardShortcutsModal.vue"),
 });
 
 // Ref to the container element
