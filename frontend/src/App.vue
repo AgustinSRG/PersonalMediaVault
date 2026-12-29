@@ -191,6 +191,7 @@ onApplicationEvent(EVENT_NAME_UPLOAD_LIST_ENTRY_ERROR, (m: UploadEntryMin) => {
 @import "@/style/content/tfa.css";
 @import "@/style/content/big-selector.css";
 @import "@/style/content/video-preview.css";
+@import "@/style/content/keyboard-shortcuts-modal.css";
 
 /* Player styles */
 

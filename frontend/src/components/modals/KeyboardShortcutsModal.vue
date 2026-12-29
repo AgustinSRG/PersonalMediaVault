@@ -24,6 +24,10 @@
                 </div>
 
                 <div class="modal-body-content">
+                    <p v-if="hasAnyConflicts" class="form-error">
+                        {{ $t("Warning: The current configuration has conflicts") }}.
+                        {{ $t("Some keyboard shortcuts may be broken") }}
+                    </p>
                     <template v-for="group in groups" :key="group.id">
                         <div v-if="group.id === page" class="keyboard-shortcut-group">
                             <h3 class="keyboard-shortcut-group-title">{{ group.getName($t) }}</h3>
@@ -175,6 +179,9 @@ const reComputeConflicts = () => {
 // Computed value to check if the configuration has any changes
 const hasAnyChanges = computed(() => !!groups.value.find((g) => !!g.shortcuts.find((s) => !s.isDefault)));
 
+// Computed value to check if the configuration has any conflicts
+const hasAnyConflicts = computed(() => !!groups.value.find((g) => !!g.shortcuts.find((s) => !!s.conflict)));
+
 // Assigned shortcut to edit
 const assignedShortcut = ref<KeyboardShortcutInfo | null>(null);
 
@@ -291,7 +298,3 @@ const onConfirmResetAll = () => {
     groups.value = getKeyboardShortcutsInfo();
 };
 </script>
-
-<style>
-@import url("@/style/content/keyboard-shortcuts-modal.css");
-</style>

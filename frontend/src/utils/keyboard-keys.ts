@@ -96,17 +96,3 @@ export function detectKeyboardShortcutKey(e: KeyboardEvent): KeyboardShortcutKey
         shift: e.shiftKey || undefined,
     };
 }
-
-/**
- * Checks if keys are equal
- * @param k1 Key 1
- * @param k2 Key 2
- * @returns True if equal
- */
-export function keysAreEqual(k1: KeyboardShortcutKey, k2: KeyboardShortcutKey): boolean {
-    if (k1.key.toUpperCase() !== k2.key.toUpperCase()) {
-        return false;
-    }
-
-    return !!k1.control === !!k2.control && !!k1.alt === !!k2.alt && !!k1.shift === !!k2.shift;
-}

@@ -870,6 +870,20 @@ export type KeyboardShortcutConflict = {
 };
 
 /**
+ * Checks if keys are equal
+ * @param k1 Key 1
+ * @param k2 Key 2
+ * @returns True if equal
+ */
+export function keysAreEqual(k1: KeyboardShortcutKey, k2: KeyboardShortcutKey): boolean {
+    if (k1.key.toUpperCase() !== k2.key.toUpperCase()) {
+        return false;
+    }
+
+    return !!k1.control === !!k2.control && !!k1.alt === !!k2.alt && !!k1.shift === !!k2.shift;
+}
+
+/**
  * Detects conflict for a specific shortcut and configured keys
  * @param shortcutId The shortcut ID
  * @param keys The keys
@@ -883,6 +897,8 @@ export function detectKeyboardShortcutConflict(
         return null;
     }
 
+    const shortcutPriority = KS_STATE.shortcuts.get(shortcutId)?.priority || 0;
+
     const cantConflictSet = new Set<KeyboardShortcutId>();
 
     for (const oGroup of CONFLICT_OVERRIDES) {
@@ -895,6 +911,9 @@ export function detectKeyboardShortcutConflict(
         }
     }
 
+    let hasFreeKey = false;
+    let conflict: KeyboardShortcutConflict | null = null;
+
     for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const keyUpper = key.key.toUpperCase();
@@ -905,50 +924,72 @@ export function detectKeyboardShortcutConflict(
             continue;
         }
 
-        let conflict: KeyboardShortcutConflict | null = null;
+        let keyConflict: KeyboardShortcutConflict | null = null;
 
         for (const shortcut of shortcutList) {
             if (shortcut.id === shortcutId) {
-                break;
+                continue;
             }
 
             if (cantConflictSet.has(shortcut.id as KeyboardShortcutId)) {
                 continue;
             }
 
-            for (const otherKey of shortcut.keys) {
-                if (otherKey.key.toUpperCase() !== keyUpper) {
-                    continue;
+            if (!shortcut.keys.find((k) => keysAreEqual(k, key))) {
+                continue; // Not same key
+            }
+
+            if (shortcut.priority <= shortcutPriority) {
+                // Check that the shortcut is not blocked by us
+
+                let hasOtherAvailableKey = false;
+
+                for (const otherKey of shortcut.keys) {
+                    if (keysAreEqual(otherKey, key)) {
+                        continue;
+                    }
+
+                    const availList = KS_STATE.fastAccess.get(otherKey.key.toUpperCase()) || [];
+
+                    const blocker = availList.find(
+                        (b) => b.id !== shortcut.id && b.priority >= shortcut.priority && !!b.keys.find((k) => keysAreEqual(k, otherKey)),
+                    );
+
+                    if (!blocker) {
+                        hasOtherAvailableKey = true;
+
+                        break;
+                    }
                 }
 
-                if (!!key.control !== !!otherKey.control || !!key.alt !== !!otherKey.alt || !!key.shift !== !!otherKey.shift) {
-                    continue;
+                if (!hasOtherAvailableKey) {
+                    // Conflicted key
+                    return {
+                        id: shortcut.id as KeyboardShortcutId,
+                        getName: shortcut.defaultConfig.getName,
+                    };
                 }
+            }
 
-                // Conflicted key
-                conflict = {
+            if (shortcut.priority >= shortcutPriority) {
+                // Conflicted key: Key blocked by higher priority shortcut
+                keyConflict = {
                     id: shortcut.id as KeyboardShortcutId,
                     getName: shortcut.defaultConfig.getName,
                 };
-                break;
-            }
 
-            if (conflict) {
-                break;
+                if (!conflict) {
+                    conflict = keyConflict;
+                }
             }
         }
 
-        if (!conflict) {
-            break;
-        }
-
-        if (i === keys.length - 1) {
-            // All keys are conflicted
-            return conflict;
+        if (!keyConflict) {
+            hasFreeKey = true;
         }
     }
 
-    return null;
+    return hasFreeKey ? null : conflict;
 }
 
 /**

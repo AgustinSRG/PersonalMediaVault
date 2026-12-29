@@ -48,8 +48,8 @@ import type { PropType } from "vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 import type { KeyboardShortcutId, KeyboardShortcutKey } from "@/global-state/keyboard-shortcuts";
-import { detectKeyboardShortcutConflict } from "@/global-state/keyboard-shortcuts";
-import { detectKeyboardShortcutKey, keysAreEqual, renderKeyboardKey } from "@/utils/keyboard-keys";
+import { detectKeyboardShortcutConflict, keysAreEqual } from "@/global-state/keyboard-shortcuts";
+import { detectKeyboardShortcutKey, renderKeyboardKey } from "@/utils/keyboard-keys";
 
 // Translation function
 const { $t } = useI18n();
