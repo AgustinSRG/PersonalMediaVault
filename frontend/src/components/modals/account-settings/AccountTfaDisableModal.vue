@@ -38,7 +38,7 @@ import ModalDialogContainer from "@/components/modals/common/ModalDialogContaine
 import { makeApiRequest } from "@asanrom/request-browser";
 import { onMounted, ref, useTemplateRef } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import SixDigitCodeInput from "../utils/SixDigitCodeInput.vue";
+import SixDigitCodeInput from "@/components/utils/SixDigitCodeInput.vue";
 import { apiAccountTfaDisable } from "@/api/api-account";
 import { stringMultiReplace } from "@/utils/string-multi-replace";
 import { useI18n } from "@/composables/use-i18n";

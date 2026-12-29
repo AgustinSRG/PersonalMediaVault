@@ -52,7 +52,7 @@ import { ref, useTemplateRef } from "vue";
 import { apiAlbumsDeleteAlbum } from "@/api/api-albums";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import ToggleSwitch from "../utils/ToggleSwitch.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { useModal } from "@/composables/use-modal";
 import { useI18n } from "@/composables/use-i18n";

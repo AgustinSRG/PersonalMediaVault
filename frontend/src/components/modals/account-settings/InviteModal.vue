@@ -125,7 +125,7 @@ import {
 } from "@/api/api-invites";
 import { clearNamedTimeout, setNamedTimeout } from "@/utils/named-timeouts";
 import { renderDateAndTime, renderTimeSeconds } from "@/utils/time";
-import InviteCloseSessionConfirmationModal from "@/components/modals/InviteCloseSessionConfirmationModal.vue";
+import InviteCloseSessionConfirmationModal from "@/components/modals/account-settings/InviteCloseSessionConfirmationModal.vue";
 import type { SessionDuration } from "@/api/api-auth";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import { useI18n } from "@/composables/use-i18n";

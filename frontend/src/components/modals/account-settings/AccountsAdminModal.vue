@@ -90,15 +90,15 @@ import { useRequestId } from "@/composables/use-request-id";
 import { LOAD_RETRY_DELAY } from "@/constants";
 
 const AccountCreateModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountCreateModal.vue"),
+    loader: () => import("./AccountCreateModal.vue"),
 });
 
 const AccountModifyModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountModifyModal.vue"),
+    loader: () => import("./AccountModifyModal.vue"),
 });
 
 const AccountDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountDeleteModal.vue"),
+    loader: () => import("./AccountDeleteModal.vue"),
 });
 
 // Translation function

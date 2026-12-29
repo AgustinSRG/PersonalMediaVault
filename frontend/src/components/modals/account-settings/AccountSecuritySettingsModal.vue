@@ -118,10 +118,10 @@ import { makeApiRequest, makeNamedApiRequest } from "@asanrom/request-browser";
 import { defineAsyncComponent, onMounted, ref, useTemplateRef, watch } from "vue";
 import { clearNamedTimeout, setNamedTimeout } from "@/utils/named-timeouts";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import { apiAccountGetSecuritySettings, apiAccountSetSecuritySettings } from "@/api/api-account";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import { useModal } from "@/composables/use-modal";
 import { useI18n } from "@/composables/use-i18n";
 import { useRequestId } from "@/composables/use-request-id";
@@ -131,11 +131,11 @@ import { showSnackBar } from "@/global-state/snack-bar";
 import { LOAD_RETRY_DELAY } from "@/constants";
 
 const AccountTfaEnableModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountTfaEnableModal.vue"),
+    loader: () => import("./AccountTfaEnableModal.vue"),
 });
 
 const AccountTfaDisableModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountTfaDisableModal.vue"),
+    loader: () => import("./AccountTfaDisableModal.vue"),
 });
 
 // Translation function

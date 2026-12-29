@@ -68,7 +68,7 @@
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { ref, useTemplateRef } from "vue";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import type { TimeOtpAlgorithm, TimeOtpPeriod } from "@/api/api-account";
 import { useModal } from "@/composables/use-modal";
 import { useI18n } from "@/composables/use-i18n";

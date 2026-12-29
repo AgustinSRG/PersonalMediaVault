@@ -94,8 +94,8 @@ import { makeApiRequest, makeNamedApiRequest } from "@asanrom/request-browser";
 import { defineAsyncComponent, onMounted, ref, useTemplateRef, watch } from "vue";
 import { clearNamedTimeout, setNamedTimeout } from "@/utils/named-timeouts";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import PasswordInput from "../utils/PasswordInput.vue";
-import SixDigitCodeInput from "../utils/SixDigitCodeInput.vue";
+import PasswordInput from "@/components/utils/PasswordInput.vue";
+import SixDigitCodeInput from "@/components/utils/SixDigitCodeInput.vue";
 import type { TimeOtpAlgorithm, TimeOtpPeriod } from "@/api/api-account";
 import { apiAccountTimeOtpEnable, apiAccountTimeOtpSettings } from "@/api/api-account";
 import { useI18n } from "@/composables/use-i18n";
@@ -108,7 +108,7 @@ import { LOAD_RETRY_DELAY } from "@/constants";
 import { getAuthStatus } from "@/global-state/auth";
 
 const AccountTfaSettingsModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountTfaSettingsModal.vue"),
+    loader: () => import("./AccountTfaSettingsModal.vue"),
 });
 
 // Translation function

@@ -3,7 +3,7 @@
         <form class="modal-dialog modal-md" role="document" @submit="submit">
             <div class="modal-header">
                 <div class="modal-title">
-                    {{ $t("Delete account") }}
+                    {{ $t("Modify account") }}
                 </div>
                 <button type="button" class="modal-close-btn" :title="$t('Close')" @click="close">
                     <i class="fas fa-times"></i>
@@ -11,18 +11,31 @@
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label>{{ $t("Do you want to delete this account?") }}</label>
+                    <label>{{ $t("Account name") }}:</label>
+                    <input
+                        v-model="accountUsername"
+                        type="text"
+                        autocomplete="off"
+                        :disabled="busy"
+                        maxlength="255"
+                        class="form-control form-control-full-width auto-focus"
+                    />
+
+                    <div v-if="accountUsernameError" class="form-error form-error-pt">{{ accountUsernameError }}</div>
                 </div>
 
                 <div class="form-group">
-                    <label>{{ username }}</label>
+                    <label>{{ $t("Account type") }}:</label>
+                    <select v-model="accountWrite" :disabled="busy" class="form-control form-select form-control-full-width">
+                        <option :value="false">{{ $t("Read only") }}</option>
+                        <option :value="true">{{ $t("Read / Write") }}</option>
+                    </select>
                 </div>
-
                 <div class="form-error">{{ error }}</div>
             </div>
             <div class="modal-footer no-padding">
-                <button type="submit" :disabled="busy" class="modal-footer-btn auto-focus">
-                    <LoadingIcon icon="fas fa-trash-alt" :loading="busy"></LoadingIcon> {{ $t("Delete") }}
+                <button :disabled="busy || (accountWrite === write && accountUsername === username)" type="submit" class="modal-footer-btn">
+                    <LoadingIcon icon="fas fa-check" :loading="busy"></LoadingIcon> {{ $t("Modify account") }}
                 </button>
             </div>
         </form>
@@ -40,11 +53,11 @@
 
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
-import { ref, useTemplateRef, watch } from "vue";
-import { apiAdminDeleteAccount } from "@/api/api-admin";
 import { makeApiRequest } from "@asanrom/request-browser";
+import { ref, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import { apiAdminUpdateAccount } from "@/api/api-admin";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
@@ -73,6 +86,14 @@ const props = defineProps({
         type: String,
         required: true,
     },
+
+    /**
+     * Write permission of the user
+     */
+    write: {
+        type: Boolean,
+        required: true,
+    },
 });
 
 // Events
@@ -82,6 +103,26 @@ const emit = defineEmits<{
      */
     (e: "done"): void;
 }>();
+
+// Username
+const accountUsername = ref(props.username);
+
+watch(
+    () => props.username,
+    () => {
+        accountUsername.value = props.username;
+    },
+);
+
+// Write permission
+const accountWrite = ref(props.write);
+
+watch(
+    () => props.write,
+    () => {
+        accountWrite.value = props.write;
+    },
+);
 
 // Auth confirmation
 const {
@@ -100,11 +141,16 @@ const {
 const busy = ref(false);
 
 // Request error
-const { error, unauthorized, accessDenied, serverError, networkError } = useCommonRequestErrors();
+const { error, unauthorized, badRequest, notFound, accessDenied, serverError, networkError } = useCommonRequestErrors();
+
+// Other errors
+const accountUsernameError = ref("");
 
 // Resets the error messages
 const resetErrors = () => {
     error.value = "";
+
+    accountUsernameError.value = "";
 };
 
 // Reset error when modal opens
@@ -127,11 +173,11 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
 
     busy.value = true;
 
-    makeApiRequest(apiAdminDeleteAccount(props.username, confirmation))
+    makeApiRequest(apiAdminUpdateAccount(props.username, accountUsername.value, accountWrite.value, confirmation))
         .onSuccess(() => {
             busy.value = false;
 
-            showSnackBar($t("Account deleted") + ": " + props.username);
+            showSnackBar($t("Account updated") + ": " + accountUsername.value);
 
             emit("done");
 
@@ -145,20 +191,20 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
 
             handleErr(err, {
                 unauthorized,
+                invalidUsername: () => {
+                    accountUsernameError.value = $t("Invalid username provided");
+                },
+                usernameInUse: () => {
+                    accountUsernameError.value = $t("The username is already in use");
+                },
+                badRequest,
                 requiredAuthConfirmationPassword,
                 invalidPassword,
                 requiredAuthConfirmationTfa,
                 invalidTfaCode,
                 cooldown,
                 accessDenied,
-                accountNotFound: () => {
-                    // Already deleted?
-                    busy.value = false;
-
-                    emit("done");
-
-                    forceClose();
-                },
+                accountNotFound: notFound,
                 serverError,
                 networkError,
             });

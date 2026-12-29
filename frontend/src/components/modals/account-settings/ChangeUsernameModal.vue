@@ -2,56 +2,48 @@
     <ModalDialogContainer ref="container" v-model:display="display" :lock-close="busy">
         <form ref="form" class="modal-dialog modal-md" role="document" @submit="submit">
             <div class="modal-header">
-                <div class="modal-title">{{ $t("Change password") }}</div>
+                <div class="modal-title">{{ $t("Change username") }}</div>
                 <button type="button" class="modal-close-btn" :title="$t('Close')" @click="close">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
             <div class="modal-body">
                 <div class="form-group">
-                    <label>{{ $t("Current password") }}:</label>
-                    <input type="text" class="hidden-input" name="username" :value="username" />
-                    <PasswordInput
-                        v-model:val="currentPassword"
-                        :name="'password'"
+                    <label>{{ $t("Current username") }}:</label>
+                    <input
+                        v-model="currentUsername"
+                        type="text"
+                        name="current-username"
                         :disabled="busy"
-                        :auto-focus="true"
-                        @tab-skip="passwordTabSkip1"
-                    ></PasswordInput>
-
-                    <div v-if="currentPasswordError" class="form-error form-error-pt">{{ currentPasswordError }}</div>
+                        maxlength="255"
+                        readonly
+                        class="form-control form-control-full-width"
+                    />
                 </div>
                 <div class="form-group">
-                    <label>{{ $t("New password") }}:</label>
-                    <PasswordInput
-                        v-model:val="password"
-                        :name="'new-password'"
+                    <label>{{ $t("New username") }}:</label>
+                    <input
+                        v-model="username"
+                        type="text"
+                        name="username"
                         :disabled="busy"
-                        :is-new-password="true"
-                        @tab-skip="passwordTabSkip2"
-                    ></PasswordInput>
-                    <PasswordStrengthIndicator v-if="password" :password="password"></PasswordStrengthIndicator>
+                        maxlength="255"
+                        class="form-control form-control-full-width auto-focus"
+                    />
+
+                    <div v-if="usernameError" class="form-error form-error-pt">{{ usernameError }}</div>
+                </div>
+                <div class="form-group">
+                    <label>{{ $t("Password") }}:</label>
+                    <PasswordInput v-model:val="password" :name="'password'" :disabled="busy" @tab-skip="passwordTabSkip"></PasswordInput>
 
                     <div v-if="passwordError" class="form-error form-error-pt">{{ passwordError }}</div>
                 </div>
-                <div class="form-group">
-                    <label>{{ $t("New password") }} ({{ $t("Repeat it for confirmation") }}):</label>
-                    <PasswordInput
-                        v-model:val="password2"
-                        :name="'new-password-repeat'"
-                        :disabled="busy"
-                        :is-new-password="true"
-                        @tab-skip="passwordTabSkip3"
-                    ></PasswordInput>
-
-                    <div v-if="password2Error" class="form-error form-error-pt">{{ password2Error }}</div>
-                </div>
-
                 <div class="form-error">{{ error }}</div>
             </div>
             <div class="modal-footer no-padding">
                 <button type="submit" class="modal-footer-btn" :disabled="busy">
-                    <LoadingIcon icon="fas fa-check" :loading="busy"></LoadingIcon> {{ $t("Change password") }}
+                    <LoadingIcon icon="fas fa-check" :loading="busy"></LoadingIcon> {{ $t("Change username") }}
                 </button>
             </div>
         </form>
@@ -69,13 +61,12 @@
 
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
-import { apiAccountChangePassword } from "@/api/api-account";
+import { apiAccountChangeUsername } from "@/api/api-account";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import PasswordInput from "@/components/utils/PasswordInput.vue";
-import PasswordStrengthIndicator from "@/components/utils/PasswordStrengthIndicator.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
@@ -83,6 +74,7 @@ import { useAuthConfirmation } from "@/composables/use-auth-confirmation";
 import { useCommonRequestErrors } from "@/composables/use-common-request-errors";
 import { showSnackBar } from "@/global-state/snack-bar";
 import { useUsername } from "@/composables/use-username";
+import { updateAuthenticatedUsername } from "@/global-state/auth";
 
 // Translation function
 const { $t } = useI18n();
@@ -96,25 +88,21 @@ const container = useTemplateRef("container");
 // Modal composable
 const { close, forceClose } = useModal(display, container);
 
-// Username
-const username = useUsername();
+// Current username
+const currentUsername = useUsername();
 
-// Current password
-const currentPassword = ref("");
+// New username
+const username = ref("");
 
-// New password
+// Account password (for confirmation)
 const password = ref("");
-
-// New password (confirmation)
-const password2 = ref("");
 
 /**
  * Resets the form
  */
 const resetForm = () => {
-    currentPassword.value = "";
+    username.value = "";
     password.value = "";
-    password2.value = "";
 };
 
 // Auth confirmation
@@ -135,17 +123,15 @@ const busy = ref(false);
 const { error, unauthorized, serverError, networkError } = useCommonRequestErrors();
 
 // Other errors
-const currentPasswordError = ref("");
+const usernameError = ref("");
 const passwordError = ref("");
-const password2Error = ref("");
 
 // Resets the error messages
 const resetErrors = () => {
     error.value = "";
 
-    currentPasswordError.value = "";
+    usernameError.value = "";
     passwordError.value = "";
-    password2Error.value = "";
 };
 
 watch(display, () => {
@@ -166,25 +152,17 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
 
     resetErrors();
 
-    if (!password.value) {
-        passwordError.value = $t("Invalid password provided");
-        return;
-    }
-
-    if (password.value !== password2.value) {
-        password2Error.value = $t("The passwords do not match");
-        return;
-    }
-
     busy.value = true;
 
-    makeApiRequest(apiAccountChangePassword(currentPassword.value, password.value, confirmation))
+    makeApiRequest(apiAccountChangeUsername(username.value, password.value, confirmation))
         .onSuccess(() => {
             busy.value = false;
 
+            updateAuthenticatedUsername(username.value);
+
             resetForm();
 
-            showSnackBar($t("Vault password changed!"));
+            showSnackBar($t("Vault username changed!"));
 
             forceClose();
         })
@@ -196,11 +174,14 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
 
             handleErr(err, {
                 unauthorized,
-                invalidNewPassword: () => {
-                    passwordError.value = $t("Invalid password provided");
+                invalidUsername: () => {
+                    usernameError.value = $t("Invalid username provided");
+                },
+                usernameInUse: () => {
+                    usernameError.value = $t("The username is already in use");
                 },
                 invalidPassword: () => {
-                    currentPasswordError.value = $t("Invalid password");
+                    passwordError.value = $t("Invalid password");
                 },
                 requiredAuthConfirmationTfa,
                 invalidTfaCode,
@@ -232,44 +213,10 @@ const submit = (e: Event) => {
 const form = useTemplateRef("form");
 
 /**
- * Handler for tab focus skip on password input 1
+ * Handler for tab focus skip on password input
  * @param e The keyboard event
  */
-const passwordTabSkip1 = (e: KeyboardEvent) => {
-    const nextElement = form.value?.querySelector('[name="new-password"]') as HTMLInputElement;
-
-    if (nextElement) {
-        e.preventDefault();
-        nextElement.focus();
-
-        if (typeof nextElement.select === "function") {
-            nextElement.select();
-        }
-    }
-};
-
-/**
- * Handler for tab focus skip on password input 2
- * @param e The keyboard event
- */
-const passwordTabSkip2 = (e: KeyboardEvent) => {
-    const nextElement = form.value?.querySelector('[name="new-password-repeat"]') as HTMLInputElement;
-
-    if (nextElement) {
-        e.preventDefault();
-        nextElement.focus();
-
-        if (typeof nextElement.select === "function") {
-            nextElement.select();
-        }
-    }
-};
-
-/**
- * Handler for tab focus skip on password input 3
- * @param e The keyboard event
- */
-const passwordTabSkip3 = (e: KeyboardEvent) => {
+const passwordTabSkip = (e: KeyboardEvent) => {
     const nextElement = form.value?.querySelector(".modal-footer-btn") as HTMLElement;
 
     if (nextElement) {

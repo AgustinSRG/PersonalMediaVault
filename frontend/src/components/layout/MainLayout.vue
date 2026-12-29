@@ -159,7 +159,7 @@ const LoginModal = defineAsyncComponent({
 });
 
 const LogoutModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/LogoutModal.vue"),
+    loader: () => import("@/components/modals/account-settings/LogoutModal.vue"),
 });
 
 const VaultSettingsDropdown = defineAsyncComponent({
@@ -190,29 +190,28 @@ const ClearBrowserDataModal = defineAsyncComponent({
     loader: () => import("@/components/modals/vault-settings/ClearBrowserDataModal.vue"),
 });
 
-
 const AccountSettingsDropdown = defineAsyncComponent({
     loader: () => import("@/components/dropdowns/AccountSettingsDropdown.vue"),
 });
 
 const ChangeUsernameModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ChangeUsernameModal.vue"),
+    loader: () => import("@/components/modals/account-settings/ChangeUsernameModal.vue"),
 });
 
 const ChangePasswordModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ChangePasswordModal.vue"),
+    loader: () => import("@/components/modals/account-settings/ChangePasswordModal.vue"),
 });
 
 const AccountsAdminModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountsAdminModal.vue"),
+    loader: () => import("@/components/modals/account-settings/AccountsAdminModal.vue"),
 });
 
 const InviteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/InviteModal.vue"),
+    loader: () => import("@/components/modals/account-settings/InviteModal.vue"),
 });
 
 const AccountSecuritySettingsModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AccountSecuritySettingsModal.vue"),
+    loader: () => import("@/components/modals/account-settings/AccountSecuritySettingsModal.vue"),
 });
 
 const HelpHubDropdown = defineAsyncComponent({

@@ -53,7 +53,7 @@ import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import ToggleSwitch from "../utils/ToggleSwitch.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { getDefaultGroupName } from "@/utils/home";
 import { apiHomeGroupDelete } from "@/api/api-home";
