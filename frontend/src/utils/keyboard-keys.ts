@@ -15,11 +15,11 @@ function translateKey(key: string, $t: (k: string) => string): string {
         case "ArrowDown":
             return $t("Down arrow");
         case "ArrowLeft":
-            return $t("Down arrow");
+            return $t("Left arrow");
         case "ArrowRight":
-            return $t("Down arrow");
+            return $t("Right arrow");
         case "ArrowUp":
-            return $t("Down arrow");
+            return $t("Up arrow");
         case "End":
             return $t("End");
         case "Home":
