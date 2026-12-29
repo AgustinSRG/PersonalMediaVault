@@ -118,7 +118,7 @@ export component VaultStatusView inherits VerticalLayout {
             lock when daemon-error-type == VaultDaemonErrorType.lock: {
                 text: @tr("The vault was being locked by another process.");
             }
-            port-in-use when daemon-error-type == VaultDaemonErrorType.lock: {
+            port-in-use when daemon-error-type == VaultDaemonErrorType.port-in-use: {
                 text: @tr("The configured port is in use by another process. Please change it in the configuration.");
             }
             invalid-ssl when daemon-error-type == VaultDaemonErrorType.invalid-ssl: {
