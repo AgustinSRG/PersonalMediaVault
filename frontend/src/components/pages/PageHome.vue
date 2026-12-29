@@ -157,19 +157,19 @@ import { getNavigationStatus, isPageVisible, navigationClickOnMedia } from "@/gl
 import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const HomePageCreateRowModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageCreateRowModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageCreateRowModal.vue"),
 });
 
 const HomePageRenameRowModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageRenameRowModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageRenameRowModal.vue"),
 });
 
 const HomePageMoveRowModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageMoveRowModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageMoveRowModal.vue"),
 });
 
 const HomePageDeleteRowModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageDeleteRowModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageDeleteRowModal.vue"),
 });
 
 // Props

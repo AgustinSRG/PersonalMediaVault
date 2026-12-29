@@ -157,11 +157,11 @@ const ErrorMessageModal = defineAsyncComponent({
 });
 
 const AttachmentDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AttachmentDeleteModal.vue"),
+    loader: () => import("@/components/modals/media/AttachmentDeleteModal.vue"),
 });
 
 const AuthConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AuthConfirmationModal.vue"),
+    loader: () => import("@/components/modals/common/AuthConfirmationModal.vue"),
 });
 
 // Ref to the container element

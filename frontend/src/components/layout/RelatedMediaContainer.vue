@@ -207,15 +207,15 @@ import AlbumContextMenu from "../utils/AlbumContextMenu.vue";
 import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const RelatedMediaGoToPosModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/RelatedMediaGoToPosModal.vue"),
+    loader: () => import("@/components/modals/related-media/RelatedMediaGoToPosModal.vue"),
 });
 
 const RelatedMediaMovePosModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/RelatedMediaMovePosModal.vue"),
+    loader: () => import("@/components/modals/related-media/RelatedMediaMovePosModal.vue"),
 });
 
 const AddRelatedMediaModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AddRelatedMediaModal.vue"),
+    loader: () => import("@/components/modals/related-media/AddRelatedMediaModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({

@@ -121,7 +121,7 @@ import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import { apiAccountGetSecuritySettings, apiAccountSetSecuritySettings } from "@/api/api-account";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
-import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/common/AuthConfirmationModal.vue";
 import { useModal } from "@/composables/use-modal";
 import { useI18n } from "@/composables/use-i18n";
 import { useRequestId } from "@/composables/use-request-id";

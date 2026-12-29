@@ -66,7 +66,7 @@ import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import PasswordInput from "@/components/utils/PasswordInput.vue";
-import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/common/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";

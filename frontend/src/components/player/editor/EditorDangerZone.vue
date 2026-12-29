@@ -103,19 +103,19 @@ import { loadCurrentMedia } from "@/global-state/media";
 import { getNavigationStatus } from "@/global-state/navigation";
 
 const ReEncodeConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ReEncodeConfirmationModal.vue"),
+    loader: () => import("@/components/modals/media/ReEncodeConfirmationModal.vue"),
 });
 
 const ReplaceMediaConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ReplaceMediaConfirmationModal.vue"),
+    loader: () => import("@/components/modals/media/ReplaceMediaConfirmationModal.vue"),
 });
 
 const MediaDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/MediaDeleteModal.vue"),
+    loader: () => import("@/components/modals/media/MediaDeleteModal.vue"),
 });
 
 const AuthConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AuthConfirmationModal.vue"),
+    loader: () => import("@/components/modals/common/AuthConfirmationModal.vue"),
 });
 
 // Translation

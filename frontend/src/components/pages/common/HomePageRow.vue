@@ -292,7 +292,7 @@ import { navigationClickOnAlbum, navigationClickOnMedia } from "@/global-state/n
 import { updateListItemFromPartialMetadata } from "@/global-state/media";
 
 const HomePageRowAddElementModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageRowAddElementModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageRowAddElementModal.vue"),
 });
 
 const HomePageElementContextMenu = defineAsyncComponent({
@@ -300,7 +300,7 @@ const HomePageElementContextMenu = defineAsyncComponent({
 });
 
 const HomePageMoveElementModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/HomePageMoveElementModal.vue"),
+    loader: () => import("@/components/modals/home/HomePageMoveElementModal.vue"),
 });
 
 // Translation function

@@ -41,8 +41,8 @@
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import { onMounted, ref, useTemplateRef } from "vue";
-import SixDigitCodeInput from "../utils/SixDigitCodeInput.vue";
-import PasswordInput from "../utils/PasswordInput.vue";
+import SixDigitCodeInput from "@/components/utils/SixDigitCodeInput.vue";
+import PasswordInput from "@/components/utils/PasswordInput.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { stringMultiReplace } from "@/utils/string-multi-replace";
 import { useI18n } from "@/composables/use-i18n";

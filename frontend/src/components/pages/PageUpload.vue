@@ -198,7 +198,7 @@ import { clickOnEnter } from "@/utils/events";
 import { navigationClickOnMedia } from "@/global-state/navigation";
 
 const UploadModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/UploadModal.vue"),
+    loader: () => import("@/components/modals/upload/UploadModal.vue"),
 });
 
 /**

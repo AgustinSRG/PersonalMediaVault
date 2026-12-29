@@ -3,13 +3,16 @@
         <form class="modal-dialog modal-md" role="document" @submit="submit">
             <div class="modal-header">
                 <div class="modal-title">
-                    {{ $t("Delete media") }}
+                    {{ $t("Delete row") }}
                 </div>
                 <button type="button" class="modal-close-btn" :title="$t('Close')" @click="close">
                     <i class="fas fa-times"></i>
                 </button>
             </div>
             <div class="modal-body">
+                <p>
+                    <b>{{ selectedRowName || getDefaultGroupName(selectedRowType, $t) }}</b>
+                </p>
                 <table class="table no-margin no-border">
                     <tbody>
                         <tr>
@@ -17,7 +20,7 @@
                                 <ToggleSwitch v-model:val="deleteConfirmation"></ToggleSwitch>
                             </td>
                             <td>
-                                {{ $t("Remember. If you delete the media by accident you would have to re-upload it.") }}
+                                {{ $t("Remember. If you delete the row by accident you would have to recreate it.") }}
                                 <br />
                                 {{ $t("Make sure you actually want to delete it.") }}
                             </td>
@@ -28,7 +31,7 @@
             </div>
             <div class="modal-footer no-padding">
                 <button :disabled="busy || !deleteConfirmation" type="submit" class="modal-footer-btn">
-                    <LoadingIcon icon="fas fa-trash-alt" :loading="busy"></LoadingIcon> {{ $t("Delete media") }}
+                    <LoadingIcon icon="fas fa-trash-alt" :loading="busy"></LoadingIcon> {{ $t("Delete row") }}
                 </button>
             </div>
         </form>
@@ -46,24 +49,19 @@
 
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
-import { EVENT_NAME_NAV_STATUS_CHANGED, EVENT_NAME_MEDIA_UPDATE } from "@/global-state/app-events";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { ref, useTemplateRef, watch } from "vue";
-import { apiMediaDeleteMedia } from "@/api/api-media-edit";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
-import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
+import AuthConfirmationModal from "@/components/modals/common/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
+import { getDefaultGroupName } from "@/utils/home";
+import { apiHomeGroupDelete } from "@/api/api-home";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
-import { onApplicationEvent } from "@/composables/on-app-event";
 import { useAuthConfirmation } from "@/composables/use-auth-confirmation";
 import { useCommonRequestErrors } from "@/composables/use-common-request-errors";
 import { showSnackBar } from "@/global-state/snack-bar";
-import { refreshCurrentAlbum } from "@/global-state/album";
-import { getCurrentMediaData } from "@/global-state/media";
-import { getNavigationStatus, navigationOnDeleteMedia } from "@/global-state/navigation";
-import { clearVolumeMultiplier } from "@/local-storage/player-preferences.ts";
 
 // Translation function
 const { $t } = useI18n();
@@ -77,19 +75,45 @@ const container = useTemplateRef("container");
 // Modal composable
 const { close, forceClose } = useModal(display, container);
 
-// Current media ID
-const currentMedia = ref(getNavigationStatus().media);
+// Props
+const props = defineProps({
+    /**
+     * Id of the selected row
+     */
+    selectedRow: {
+        type: Number,
+        required: true,
+    },
 
-onApplicationEvent(EVENT_NAME_NAV_STATUS_CHANGED, (navStatus) => {
-    currentMedia.value = navStatus.media;
+    /**
+     * Type of the selected row
+     */
+    selectedRowType: {
+        type: Number,
+        required: true,
+    },
+
+    /**
+     * Name of the selected row
+     */
+    selectedRowName: {
+        type: String,
+        required: true,
+    },
 });
 
-// Current media title
-const currentMediaName = ref(getCurrentMediaData()?.title || "");
+// Events
+const emit = defineEmits<{
+    /**
+     * Emitted when the row is deleted
+     */
+    (e: "row-deleted", id: number): void;
 
-onApplicationEvent(EVENT_NAME_MEDIA_UPDATE, (mediaData) => {
-    currentMediaName.value = mediaData?.title || "";
-});
+    /**
+     * Emitted to indicate the home page should be reloaded
+     */
+    (e: "must-reload"): void;
+}>();
 
 // Delete confirmation
 const deleteConfirmation = ref(false);
@@ -137,26 +161,22 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
 
     resetErrors();
 
-    const mediaId = currentMedia.value;
-    const mediaName = currentMediaName.value;
-
     busy.value = true;
 
-    makeApiRequest(apiMediaDeleteMedia(mediaId, confirmation))
+    const rowId = props.selectedRow;
+    const oldName = props.selectedRowName || getDefaultGroupName(props.selectedRowType, $t);
+
+    makeApiRequest(apiHomeGroupDelete(rowId, confirmation))
         .onSuccess(() => {
             busy.value = false;
 
-            showSnackBar($t("Media deleted") + ": " + mediaName);
+            showSnackBar($t("Row deleted") + ": " + oldName);
 
             deleteConfirmation.value = false;
 
             forceClose();
 
-            refreshCurrentAlbum();
-
-            navigationOnDeleteMedia(mediaId);
-
-            clearVolumeMultiplier(mediaId);
+            emit("row-deleted", rowId);
         })
         .onCancel(() => {
             busy.value = false;
@@ -173,17 +193,11 @@ const performRequest = (confirmation: ProvidedAuthConfirmation) => {
                 cooldown,
                 accessDenied,
                 notFound: () => {
-                    // Already deleted
-
-                    showSnackBar($t("Media deleted") + ": " + mediaName);
-
-                    deleteConfirmation.value = false;
+                    error.value = $t("Not found");
 
                     forceClose();
 
-                    refreshCurrentAlbum();
-
-                    navigationOnDeleteMedia(mediaId);
+                    emit("must-reload");
                 },
                 serverError,
                 networkError,

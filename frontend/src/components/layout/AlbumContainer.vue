@@ -177,13 +177,13 @@ import { albumAddFav, albumIsFavorite, albumRemoveFav } from "@/local-storage/ap
 import { getFrontendUrl } from "@/utils/api";
 import { makeApiRequest } from "@asanrom/request-browser";
 import { computed, defineAsyncComponent, nextTick, onMounted, ref, useTemplateRef } from "vue";
-import AlbumContextMenu from "../utils/AlbumContextMenu.vue";
-import LoadingOverlay from "./LoadingOverlay.vue";
-import AlbumMovePosModal from "@/components/modals/AlbumMovePosModal.vue";
+import AlbumContextMenu from "@/components/utils/AlbumContextMenu.vue";
+import LoadingOverlay from "@/components/layout/LoadingOverlay.vue";
+import AlbumMovePosModal from "@/components/modals/albums/AlbumMovePosModal.vue";
 import { BigListScroller } from "@/utils/big-list-scroller";
 import { isTouchDevice } from "@/utils/touch";
 import { apiAlbumsMoveMediaInAlbum, apiAlbumsRemoveMediaFromAlbum } from "@/api/api-albums";
-import MediaItemAlbumThumbnail from "../utils/MediaItemAlbumThumbnail.vue";
+import MediaItemAlbumThumbnail from "@/components/utils/MediaItemAlbumThumbnail.vue";
 import type { PositionedMediaListItem } from "@/api/models";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { useI18n } from "@/composables/use-i18n";
@@ -209,23 +209,23 @@ import { getNavigationStatus, navigationClickOnMedia, navigationCloseAlbum } fro
 import { useKeyboardShortcuts } from "@/composables/use-keyboard-shortcuts";
 
 const AlbumGoToPosModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumGoToPosModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumGoToPosModal.vue"),
 });
 
 const AlbumRenameModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumRenameModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumRenameModal.vue"),
 });
 
 const AlbumChangeThumbnailModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumChangeThumbnailModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumChangeThumbnailModal.vue"),
 });
 
 const AlbumDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumDeleteModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumDeleteModal.vue"),
 });
 
 const AlbumAddMediaModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumAddMediaModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumAddMediaModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({

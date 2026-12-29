@@ -49,14 +49,14 @@
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import type { PropType } from "vue";
 import { computed, defineAsyncComponent, ref, useTemplateRef, watch } from "vue";
-import AlbumSelect from "../utils/AlbumSelect.vue";
-import TagNameList from "../utils/TagNameList.vue";
+import AlbumSelect from "@/components/utils/AlbumSelect.vue";
+import TagNameList from "@/components/utils/TagNameList.vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 import { renderSize } from "@/utils/size";
 
 const AlbumCreateModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumCreateModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumCreateModal.vue"),
 });
 
 // Translation function

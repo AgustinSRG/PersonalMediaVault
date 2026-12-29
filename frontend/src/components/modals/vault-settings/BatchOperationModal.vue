@@ -155,7 +155,7 @@ import { apiMediaDeleteMedia } from "@/api/api-media-edit";
 import { apiTagsTagMediaBulk, apiTagsUntagMediaBulk } from "@/api/api-tags";
 import { apiAdvancedSearch } from "@/api/api-search";
 import AlbumSelect from "@/components/utils/AlbumSelect.vue";
-import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
+import AuthConfirmationModal from "@/components/modals/common/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import TagIdList from "@/components/utils/TagIdList.vue";
 import TagNameList from "@/components/utils/TagNameList.vue";

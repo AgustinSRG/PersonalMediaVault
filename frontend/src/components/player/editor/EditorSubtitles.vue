@@ -183,11 +183,11 @@ const ErrorMessageModal = defineAsyncComponent({
 });
 
 const SubtitlesDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/SubtitlesDeleteModal.vue"),
+    loader: () => import("@/components/modals/media/SubtitlesDeleteModal.vue"),
 });
 
 const AuthConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AuthConfirmationModal.vue"),
+    loader: () => import("@/components/modals/common/AuthConfirmationModal.vue"),
 });
 
 // Ref to the container element

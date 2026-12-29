@@ -47,7 +47,7 @@ import ModalDialogContainer from "@/components/modals/common/ModalDialogContaine
 import type { PropType } from "vue";
 import { ref, useTemplateRef } from "vue";
 import type { MediaAttachment } from "@/api/models";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 

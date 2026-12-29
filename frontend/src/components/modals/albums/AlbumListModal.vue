@@ -158,7 +158,7 @@ import { isVaultLocked } from "@/global-state/auth";
 import { getNavigationStatus, navigationClickOnAlbumByMedia } from "@/global-state/navigation";
 
 const AlbumCreateModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumCreateModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumCreateModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({

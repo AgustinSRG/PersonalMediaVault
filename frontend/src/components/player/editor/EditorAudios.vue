@@ -181,11 +181,11 @@ const ErrorMessageModal = defineAsyncComponent({
 });
 
 const AudioTrackDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AudioTrackDeleteModal.vue"),
+    loader: () => import("@/components/modals/media/AudioTrackDeleteModal.vue"),
 });
 
 const AuthConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AuthConfirmationModal.vue"),
+    loader: () => import("@/components/modals/common/AuthConfirmationModal.vue"),
 });
 
 // Ref to the container element

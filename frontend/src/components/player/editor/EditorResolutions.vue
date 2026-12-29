@@ -94,7 +94,7 @@ import { getCurrentMediaData, modifyCurrentMediaData } from "@/global-state/medi
 import { getNavigationStatus } from "@/global-state/navigation";
 
 const ResolutionConfirmationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ResolutionConfirmationModal.vue"),
+    loader: () => import("@/components/modals/media/ResolutionConfirmationModal.vue"),
 });
 
 const ErrorMessageModal = defineAsyncComponent({

@@ -159,15 +159,15 @@ const ImagePlayer = defineAsyncComponent({
 });
 
 const AlbumListModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AlbumListModal.vue"),
+    loader: () => import("@/components/modals/albums/AlbumListModal.vue"),
 });
 
 const SizeStatsModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/SizeStatsModal.vue"),
+    loader: () => import("@/components/modals/media/SizeStatsModal.vue"),
 });
 
 const MediaDeleteModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/MediaDeleteModal.vue"),
+    loader: () => import("@/components/modals/media/MediaDeleteModal.vue"),
 });
 
 // Props

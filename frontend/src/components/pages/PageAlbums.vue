@@ -108,7 +108,7 @@ import { setNamedTimeout, clearNamedTimeout } from "@/utils/named-timeouts";
 import type { PropType } from "vue";
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from "vue";
 import PageMenu from "@/components/pages/common/PageMenu.vue";
-import AlbumCreateModal from "../modals/AlbumCreateModal.vue";
+import AlbumCreateModal from "../modals/albums/AlbumCreateModal.vue";
 import { filterToWords, matchSearchFilter, normalizeString } from "@/utils/normalize";
 import { packSearchParams, unPackSearchParams } from "@/utils/search-params";
 import type { AlbumListItem } from "@/api/models";
