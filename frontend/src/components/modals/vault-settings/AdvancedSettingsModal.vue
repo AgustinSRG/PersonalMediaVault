@@ -241,14 +241,14 @@ import { emitAppEvent, EVENT_NAME_UNAUTHORIZED } from "@/global-state/app-events
 import { makeNamedApiRequest, abortNamedApiRequest, makeApiRequest } from "@asanrom/request-browser";
 import { setNamedTimeout, clearNamedTimeout } from "@/utils/named-timeouts";
 import { onMounted, ref, useTemplateRef, watch } from "vue";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import SaveChangesAskModal from "@/components/modals/SaveChangesAskModal.vue";
 import { apiConfigGetConfig, apiConfigSetConfig } from "@/api/api-config";
 import type { ImageResolutionStandardToggleable, VideoResolutionStandardToggleable } from "@/utils/resolutions";
 import { STANDARD_IMAGE_RESOLUTIONS, STANDARD_VIDEO_RESOLUTIONS } from "@/utils/resolutions";
-import LoadingOverlay from "../layout/LoadingOverlay.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import LoadingOverlay from "@/components/layout/LoadingOverlay.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";

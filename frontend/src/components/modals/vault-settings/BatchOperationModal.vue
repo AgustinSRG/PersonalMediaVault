@@ -154,11 +154,11 @@ import { apiAlbumsAddMediaToAlbum, apiAlbumsGetAlbum, apiAlbumsRemoveMediaFromAl
 import { apiMediaDeleteMedia } from "@/api/api-media-edit";
 import { apiTagsTagMediaBulk, apiTagsUntagMediaBulk } from "@/api/api-tags";
 import { apiAdvancedSearch } from "@/api/api-search";
-import AlbumSelect from "../utils/AlbumSelect.vue";
-import AuthConfirmationModal from "./AuthConfirmationModal.vue";
+import AlbumSelect from "@/components/utils/AlbumSelect.vue";
+import AuthConfirmationModal from "@/components/modals/AuthConfirmationModal.vue";
 import type { ProvidedAuthConfirmation } from "@/api/api-auth";
-import TagIdList from "../utils/TagIdList.vue";
-import TagNameList from "../utils/TagNameList.vue";
+import TagIdList from "@/components/utils/TagIdList.vue";
+import TagNameList from "@/components/utils/TagNameList.vue";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 import { useRequestId } from "@/composables/use-request-id";

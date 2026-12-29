@@ -101,7 +101,7 @@
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
 import type { PropType } from "vue";
 import { computed, ref, useTemplateRef } from "vue";
-import ToggleSwitch from "../utils/ToggleSwitch.vue";
+import ToggleSwitch from "@/components/utils/ToggleSwitch.vue";
 import { stringMultiReplace } from "@/utils/string-multi-replace";
 import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";

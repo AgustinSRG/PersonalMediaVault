@@ -166,16 +166,33 @@ const VaultSettingsDropdown = defineAsyncComponent({
     loader: () => import("@/components/dropdowns/VaultSettingsDropdown.vue"),
 });
 
-const AccountSettingsDropdown = defineAsyncComponent({
-    loader: () => import("@/components/dropdowns/AccountSettingsDropdown.vue"),
-});
-
 const LanguageDropdown = defineAsyncComponent({
     loader: () => import("@/components/dropdowns/LanguageDropdown.vue"),
 });
 
 const ThemeDropdown = defineAsyncComponent({
     loader: () => import("@/components/dropdowns/ThemeDropdown.vue"),
+});
+
+const TaskListModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/vault-settings/TaskListModal.vue"),
+});
+
+const AdvancedSettingsModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/vault-settings/AdvancedSettingsModal.vue"),
+});
+
+const BatchOperationModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/vault-settings/BatchOperationModal.vue"),
+});
+
+const ClearBrowserDataModal = defineAsyncComponent({
+    loader: () => import("@/components/modals/vault-settings/ClearBrowserDataModal.vue"),
+});
+
+
+const AccountSettingsDropdown = defineAsyncComponent({
+    loader: () => import("@/components/dropdowns/AccountSettingsDropdown.vue"),
 });
 
 const ChangeUsernameModal = defineAsyncComponent({
@@ -186,24 +203,8 @@ const ChangePasswordModal = defineAsyncComponent({
     loader: () => import("@/components/modals/ChangePasswordModal.vue"),
 });
 
-const AdvancedSettingsModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/AdvancedSettingsModal.vue"),
-});
-
 const AccountsAdminModal = defineAsyncComponent({
     loader: () => import("@/components/modals/AccountsAdminModal.vue"),
-});
-
-const TaskListModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/TaskListModal.vue"),
-});
-
-const ClearBrowserDataModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/ClearBrowserDataModal.vue"),
-});
-
-const BatchOperationModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/BatchOperationModal.vue"),
 });
 
 const InviteModal = defineAsyncComponent({
