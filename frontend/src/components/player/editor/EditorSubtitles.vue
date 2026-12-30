@@ -117,11 +117,27 @@
             </div>
             <div class="form-group">
                 <label>{{ $t("Subtitles identifier") }}:</label>
-                <input v-model="srtId" type="text" autocomplete="off" maxlength="255" :disabled="busy" class="form-control" />
+                <input
+                    v-model="srtId"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="255"
+                    :disabled="busy"
+                    class="form-control"
+                    @input="onSrtIdChange"
+                />
             </div>
             <div class="form-group">
                 <label>{{ $t("Subtitles name") }}:</label>
-                <input v-model="srtName" type="text" autocomplete="off" maxlength="255" :disabled="busy" class="form-control" />
+                <input
+                    v-model="srtName"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="255"
+                    :disabled="busy"
+                    class="form-control"
+                    @input="onSrtNameChange"
+                />
             </div>
             <div class="form-group">
                 <button v-if="!busy" type="submit" class="btn btn-primary" :disabled="!srtId || !srtName || !srtFile">
@@ -162,7 +178,7 @@ import type { MediaSubtitle } from "@/api/models";
 import { EVENT_NAME_MEDIA_UPDATE } from "@/global-state/app-events";
 import { getAssetURL } from "@/utils/api";
 import { makeNamedApiRequest } from "@asanrom/request-browser";
-import { defineAsyncComponent, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import { clone } from "@/utils/objects";
 import { apiMediaRemoveSubtitles, apiMediaRenameSubtitles, apiMediaSetSubtitles } from "@/api/api-media-edit";
@@ -177,6 +193,8 @@ import { useAuthConfirmation } from "@/composables/use-auth-confirmation";
 import { showSnackBarRight } from "@/global-state/snack-bar";
 import { getCurrentMediaData, modifyCurrentMediaData } from "@/global-state/media";
 import { getNavigationStatus } from "@/global-state/navigation";
+import { getLastUsedLangId, getLastUsedLangName, setLastUsedLangId, setLastUsedLangName } from "@/local-storage/player-preferences";
+import { AVAILABLE_LANGUAGES } from "@/i18n";
 
 const ErrorMessageModal = defineAsyncComponent({
     loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
@@ -194,7 +212,18 @@ const AuthConfirmationModal = defineAsyncComponent({
 const container = useTemplateRef("container");
 
 // Translation
-const { $t } = useI18n();
+const { $t, locale } = useI18n();
+
+// Computed locale name
+const localeName = computed(() => {
+    const localeData = AVAILABLE_LANGUAGES.find((l) => l.id === locale.value);
+
+    if (!localeData) {
+        return "";
+    }
+
+    return localeData.name;
+});
 
 // User permissions
 const { canWrite } = useUserPermissions();
@@ -239,10 +268,20 @@ const srtFile = shallowRef<File | null>(null);
 const srtFileName = ref("");
 
 // Subtitles ID
-const srtId = ref("");
+const srtId = ref(getLastUsedLangId() || locale.value.toUpperCase());
+
+// Subtitles ID change handler
+const onSrtIdChange = () => {
+    setLastUsedLangId(srtId.value);
+};
 
 // Subtitles name
-const srtName = ref("");
+const srtName = ref(getLastUsedLangName() || localeName.value);
+
+// Subtitles name change handler
+const onSrtNameChange = () => {
+    setLastUsedLangName(srtName.value);
+};
 
 // Hidden file input
 const fileInputHidden = useTemplateRef("fileInputHidden");
@@ -266,7 +305,9 @@ const setFile = (file: File) => {
     srtFile.value = file;
     srtFileName.value = file.name;
     srtId.value = srtId.value || (file.name.split(".").slice(-2)[0] || "").toLowerCase();
+    onSrtIdChange();
     srtName.value = srtName.value || srtId.value.toUpperCase();
+    onSrtNameChange();
 };
 
 /**

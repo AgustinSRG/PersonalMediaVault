@@ -116,11 +116,27 @@
             </div>
             <div class="form-group">
                 <label>{{ $t("Audio track identifier") }}:</label>
-                <input v-model="audioId" type="text" autocomplete="off" maxlength="255" :disabled="busy" class="form-control" />
+                <input
+                    v-model="audioId"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="255"
+                    :disabled="busy"
+                    class="form-control"
+                    @input="onAudioIdChange"
+                />
             </div>
             <div class="form-group">
                 <label>{{ $t("Audio track name") }}:</label>
-                <input v-model="audioName" type="text" autocomplete="off" maxlength="255" :disabled="busy" class="form-control" />
+                <input
+                    v-model="audioName"
+                    type="text"
+                    autocomplete="off"
+                    maxlength="255"
+                    :disabled="busy"
+                    class="form-control"
+                    @input="onAudioNameChange"
+                />
             </div>
             <div class="form-group">
                 <button v-if="!busy" type="submit" class="btn btn-primary" :disabled="!audioId || !audioName || !audioFile">
@@ -161,7 +177,7 @@ import type { MediaAudioTrack } from "@/api/models";
 import { EVENT_NAME_MEDIA_UPDATE } from "@/global-state/app-events";
 import { getAssetURL } from "@/utils/api";
 import { makeNamedApiRequest } from "@asanrom/request-browser";
-import { defineAsyncComponent, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, ref, shallowRef, useTemplateRef, watch } from "vue";
 import LoadingIcon from "@/components/utils/LoadingIcon.vue";
 import { clone } from "@/utils/objects";
 import { apiMediaRemoveAudioTrack, apiMediaRenameAudioTrack, apiMediaSetAudioTrack } from "@/api/api-media-edit";
@@ -175,6 +191,8 @@ import { useAuthConfirmation } from "@/composables/use-auth-confirmation";
 import { showSnackBarRight } from "@/global-state/snack-bar";
 import { getCurrentMediaData, modifyCurrentMediaData } from "@/global-state/media";
 import { getNavigationStatus } from "@/global-state/navigation";
+import { getLastUsedLangId, getLastUsedLangName, setLastUsedLangId, setLastUsedLangName } from "@/local-storage/player-preferences";
+import { AVAILABLE_LANGUAGES } from "@/i18n";
 
 const ErrorMessageModal = defineAsyncComponent({
     loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
@@ -192,7 +210,18 @@ const AuthConfirmationModal = defineAsyncComponent({
 const container = useTemplateRef("container");
 
 // Translation
-const { $t } = useI18n();
+const { $t, locale } = useI18n();
+
+// Computed locale name
+const localeName = computed(() => {
+    const localeData = AVAILABLE_LANGUAGES.find((l) => l.id === locale.value);
+
+    if (!localeData) {
+        return "";
+    }
+
+    return localeData.name;
+});
 
 // User permissions
 const { canWrite } = useUserPermissions();
@@ -237,10 +266,20 @@ const audioFile = shallowRef<File | null>(null);
 const audioFileName = ref("");
 
 // Audio ID
-const audioId = ref("");
+const audioId = ref(getLastUsedLangId() || locale.value.toUpperCase());
+
+// Audio ID change handler
+const onAudioIdChange = () => {
+    setLastUsedLangId(audioId.value);
+};
 
 // Audio name
-const audioName = ref("");
+const audioName = ref(getLastUsedLangName() || localeName.value);
+
+// Audio name change handler
+const onAudioNameChange = () => {
+    setLastUsedLangName(audioName.value);
+};
 
 // Hidden file input
 const fileInputHidden = useTemplateRef("fileInputHidden");
@@ -264,7 +303,9 @@ const setFile = (file: File) => {
     audioFile.value = file;
     audioFileName.value = file.name;
     audioId.value = audioId.value || (file.name.split(".").slice(-2)[0] || "").toLowerCase();
+    onAudioIdChange();
     audioName.value = audioName.value || audioId.value.toUpperCase();
+    onAudioNameChange();
 };
 
 /**

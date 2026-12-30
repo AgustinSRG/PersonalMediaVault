@@ -790,6 +790,42 @@ export function clearVolumeMultiplier(mid: number) {
     setVolumeMultiplier(mid, DEFAULT_VOLUME_MULTIPLIER);
 }
 
+const LS_KEY_LANG_ID = "player-editor-lang-id";
+
+/**
+ * Gets last used language ID
+ * @returns The language ID
+ */
+export function getLastUsedLangId(): string {
+    return (fetchFromLocalStorageCache(LS_KEY_LANG_ID, "") || "") + "";
+}
+
+/**
+ * Sets last used language ID
+ * @param id The language ID
+ */
+export function setLastUsedLangId(id: string) {
+    saveIntoLocalStorage(LS_KEY_LANG_ID, id);
+}
+
+const LS_KEY_LANG_NAME = "player-editor-lang-name";
+
+/**
+ * Gets last used language name
+ * @returns The language name
+ */
+export function getLastUsedLangName(): string {
+    return (fetchFromLocalStorageCache(LS_KEY_LANG_NAME, "") || "") + "";
+}
+
+/**
+ * Sets last used language name
+ * @param name The language name
+ */
+export function setLastUsedLangName(name: string) {
+    saveIntoLocalStorage(LS_KEY_LANG_NAME, name);
+}
+
 /**
  * Clears player preferences
  */
@@ -827,4 +863,7 @@ export function clearPlayerPreferences() {
     clearLocalStorage(LS_KEY_SHOW_AUDIO_THUMBNAIL);
 
     clearLocalStorage(LS_KEY_VOLUMES_MULTIPLIERS);
+
+    clearLocalStorage(LS_KEY_LANG_ID);
+    clearLocalStorage(LS_KEY_LANG_NAME);
 }
