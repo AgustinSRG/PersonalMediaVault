@@ -7,7 +7,12 @@
             </div>
         </div>
 
-        <div v-if="expanded" class="big-selector-suggestions-container">
+        <div
+            v-if="expanded"
+            class="big-selector-suggestions-container"
+            :class="{ top: !expandedBottom, bottom: expandedBottom }"
+            :style="{ '--expanded-max-height': expandedMaxHeight }"
+        >
             <div class="name-filter-input-container">
                 <input
                     ref="nameFilterInput"
@@ -46,7 +51,11 @@ import { useTimeout } from "@/composables/use-timeout";
 import { BigListScroller } from "@/utils/big-list-scroller";
 import { filterToWords, matchSearchFilter, normalizeString } from "@/utils/normalize";
 import { isSpeechSynthesisAvailable } from "@/utils/voice-synthesis";
+import type { PropType } from "vue";
 import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+
+// Main container of the component
+const container = useTemplateRef("container");
 
 // Speech synthesis available?
 const speechSynthesisAvailable = isSpeechSynthesisAvailable();
@@ -79,6 +88,11 @@ const props = defineProps({
      * True if the control is disabled
      */
     disabled: Boolean,
+
+    /**
+     * Parent container
+     */
+    parentContainer: Object as PropType<HTMLElement>,
 });
 
 // Voice ID model
@@ -233,6 +247,54 @@ const blurTimeout = useTimeout();
 // True if the suggestions are visible
 const expanded = ref(false);
 
+// True if the expansion is from the bottom
+const expandedBottom = ref(false);
+
+// Max height the suggestions container can have
+const HARD_MAX_HEIGHT = 300;
+
+// Max height when expanded
+const expandedMaxHeight = ref(HARD_MAX_HEIGHT + "px");
+
+// Re-computes position and height
+const reComputePositionAndHeight = () => {
+    if (!expanded.value || !container.value) {
+        return;
+    }
+
+    const rect = container.value.getBoundingClientRect();
+
+    let containerHeight = window.innerHeight;
+
+    let y = rect.top;
+    const h = rect.height;
+
+    console.log(props);
+
+    if (props.parentContainer) {
+        const parentRect = props.parentContainer.getBoundingClientRect();
+
+        containerHeight = parentRect.height;
+        y = y - parentRect.top;
+    }
+
+    expandedBottom.value = y > containerHeight / 2;
+
+    let maxHeight: number;
+
+    if (!expandedBottom.value) {
+        maxHeight = containerHeight - y - h - h / 2;
+    } else {
+        maxHeight = y - h / 2;
+    }
+
+    maxHeight = Math.max(1, Math.min(maxHeight, HARD_MAX_HEIGHT));
+
+    expandedMaxHeight.value = maxHeight + "px";
+};
+
+watch(expanded, reComputePositionAndHeight);
+
 // Reference to the input element
 const nameFilterInput = useTemplateRef("nameFilterInput");
 
@@ -281,9 +343,6 @@ const toggleExpand = () => {
         expand();
     }
 };
-
-// Main container of the component
-const container = useTemplateRef("container");
 
 // Focus trap
 useFocusTrap(container, expanded, close);

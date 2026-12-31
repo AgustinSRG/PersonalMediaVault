@@ -73,13 +73,21 @@
 
 .big-selector-suggestions-container {
     position: absolute;
-    top: 100%;
     left: 0;
     width: 100%;
     border: 1px solid var(--theme-border-color-focus);
     display: flex;
     flex-direction: column;
     background: var(--input-bg-color);
+    max-height: var(--expanded-max-height);
+}
+
+.big-selector-suggestions-container.top {
+    top: 100%;
+}
+
+.big-selector-suggestions-container.bottom {
+    bottom: 100%;
 }
 
 .name-filter-input-container {
@@ -87,7 +95,8 @@
 }
 
 .big-selector-suggestions {
-    max-height: 300px;
+    flex: 1;
+    min-height: 1px;
     overflow-y: auto;
     overflow-x: hidden;
     display: flex;

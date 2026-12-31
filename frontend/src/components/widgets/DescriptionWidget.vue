@@ -11,7 +11,7 @@
             @clicked="propagateClick"
             @action-btn="clickActionButton"
         >
-            <div class="media-description-body" :class="{ editing: editing }" tabindex="-1">
+            <div ref="mediaDescriptionBody" class="media-description-body" :class="{ editing: editing }" tabindex="-1">
                 <LoadingOverlay v-if="loading"></LoadingOverlay>
                 <div v-else-if="editing" class="media-description-edit">
                     <textarea
@@ -63,6 +63,7 @@
                                 <td colspan="2">
                                     <VoiceSelect
                                         v-model:voice="voiceReadingSettings.voice"
+                                        :parent-container="mediaDescriptionBody?.parentElement"
                                         @update:voice="onChangedVoiceReadingSettings"
                                     ></VoiceSelect>
                                 </td>
@@ -241,6 +242,9 @@ const ErrorMessageModal = defineAsyncComponent({
 
 // Ref to the container element
 const container = useTemplateRef("container");
+
+// Media description body
+const mediaDescriptionBody = useTemplateRef("mediaDescriptionBody");
 
 // Translation
 const { $t } = useI18n();

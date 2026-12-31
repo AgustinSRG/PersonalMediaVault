@@ -7,7 +7,12 @@
             </div>
         </div>
 
-        <div v-if="expanded" class="big-selector-suggestions-container">
+        <div
+            v-if="expanded"
+            class="big-selector-suggestions-container"
+            :class="{ top: !expandedBottom, bottom: expandedBottom }"
+            :style="{ '--expanded-max-height': expandedMaxHeight }"
+        >
             <div class="name-filter-input-container">
                 <input
                     ref="nameFilterInput"
@@ -50,7 +55,10 @@ import { EVENT_NAME_ALBUMS_LIST_UPDATE } from "@/global-state/app-events";
 import { getFrontendUrl } from "@/utils/api";
 import { BigListScroller } from "@/utils/big-list-scroller";
 import { filterToWords, matchSearchFilter, normalizeString } from "@/utils/normalize";
-import { nextTick, ref, useTemplateRef, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+
+// Main container of the component
+const container = useTemplateRef("container");
 
 // Translation function
 const { $t } = useI18n();
@@ -216,6 +224,52 @@ const blurTimeout = useTimeout();
 // True if the suggestions are visible
 const expanded = ref(false);
 
+// True if the expansion is from the bottom
+const expandedBottom = ref(false);
+
+// Max height the suggestions container can have
+const HARD_MAX_HEIGHT = 300;
+
+// Max height when expanded
+const expandedMaxHeight = ref(HARD_MAX_HEIGHT + "px");
+
+// Re-computes position and height
+const reComputePositionAndHeight = () => {
+    if (!expanded.value || !container.value) {
+        return;
+    }
+
+    const rect = container.value.getBoundingClientRect();
+
+    const pageHeight = window.innerHeight;
+    const y = rect.top;
+    const h = rect.height;
+
+    expandedBottom.value = y > pageHeight / 2;
+
+    let maxHeight: number;
+
+    if (!expandedBottom.value) {
+        maxHeight = pageHeight - y - h - h / 2;
+    } else {
+        maxHeight = y - h / 2;
+    }
+
+    maxHeight = Math.max(1, Math.min(maxHeight, HARD_MAX_HEIGHT));
+
+    expandedMaxHeight.value = maxHeight + "px";
+};
+
+watch(expanded, reComputePositionAndHeight);
+
+onMounted(() => {
+    window.addEventListener("resize", reComputePositionAndHeight);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener("resize", reComputePositionAndHeight);
+});
+
 // Reference to the input element
 const nameFilterInput = useTemplateRef("nameFilterInput");
 
@@ -277,9 +331,6 @@ const getSuggestionURL = (s: AlbumItemFiltered): string => {
         album: s.id,
     });
 };
-
-// Main container of the component
-const container = useTemplateRef("container");
 
 // Focus trap
 useFocusTrap(container, expanded, close);
