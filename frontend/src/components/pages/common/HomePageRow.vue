@@ -544,6 +544,7 @@ const checkLoad = (forced?: boolean) => {
     const isVisible = visibleTop || visibleBottom;
 
     visible.value = isVisible;
+    console.log(props.group.id, props.group.name, "VISIBLE", isVisible);
 
     if (loadTriggered.value) {
         if (forced) {
@@ -720,6 +721,7 @@ const loadCustomElements = () => {
                 temporalError: () => {
                     // Retry
                     loading.value = true;
+                    loadDisplay.value = true;
                     setNamedTimeout(loadRequestId, LOAD_RETRY_DELAY, load);
                 },
             });
@@ -728,6 +730,7 @@ const loadCustomElements = () => {
             console.error(err);
             // Retry
             loading.value = true;
+            loadDisplay.value = true;
             setNamedTimeout(loadRequestId, LOAD_RETRY_DELAY, load);
         });
 };
@@ -769,6 +772,7 @@ const loadRecentMedia = () => {
                 temporalError: () => {
                     // Retry
                     loading.value = true;
+                    loadDisplay.value = true;
                     setNamedTimeout(loadRequestId, LOAD_RETRY_DELAY, load);
                 },
             });
@@ -777,6 +781,7 @@ const loadRecentMedia = () => {
             console.error(err);
             // Retry
             loading.value = true;
+            loadDisplay.value = true;
             setNamedTimeout(loadRequestId, LOAD_RETRY_DELAY, load);
         });
 };
@@ -827,6 +832,7 @@ const loadRecentAlbums = () => {
                 temporalError: () => {
                     // Retry
                     loading.value = true;
+                    loadDisplay.value = true;
                     setNamedTimeout(loadRequestId, LOADER_DISPLAY_DELAY, load);
                 },
             });
@@ -835,6 +841,7 @@ const loadRecentAlbums = () => {
             console.error(err);
             // Retry
             loading.value = true;
+            loadDisplay.value = true;
             setNamedTimeout(loadRequestId, LOADER_DISPLAY_DELAY, load);
         });
 };
