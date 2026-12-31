@@ -544,7 +544,6 @@ const checkLoad = (forced?: boolean) => {
     const isVisible = visibleTop || visibleBottom;
 
     visible.value = isVisible;
-    console.log(props.group.id, props.group.name, "VISIBLE", isVisible);
 
     if (loadTriggered.value) {
         if (forced) {
