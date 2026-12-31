@@ -1,6 +1,6 @@
 <template>
     <div :class="'thumb' + (className ? ' ' + className : '')">
-        <img v-if="!isError" ref="image" :src="src" alt="" loading="lazy" @load="onSuccessfulImageLoad" @error="onError" />
+        <img v-if="!isError" ref="image" :key="src" :src="src" alt="" loading="lazy" @load="onSuccessfulImageLoad" @error="onError" />
         <div v-if="displayLoader" class="thumb-load">
             <i class="fa fa-spinner fa-spin"></i>
         </div>
@@ -10,9 +10,9 @@
 <script setup lang="ts">
 import { useTimeout } from "@/composables/use-timeout";
 import { LOAD_RETRY_DELAY, LOADER_DISPLAY_DELAY } from "@/constants";
-import { onMounted, ref, useTemplateRef } from "vue";
+import { onMounted, ref, useTemplateRef, watch } from "vue";
 
-defineProps({
+const props = defineProps({
     /**
      * Source URL of the thumbnail image
      */
@@ -80,12 +80,15 @@ const onError = () => {
 // Reference to the image element
 const imageElementRef = useTemplateRef("image");
 
-// When counted, if the image is not instantly loaded,
+// When image source changes, if the image is not instantly loaded,
 // call 'startLoading' in order to initiate the loading process
-onMounted(() => {
+const onSourceChanged = () => {
     const elem = imageElementRef.value;
-    if (!elem || !elem.complete) {
+    if (!elem || !elem.complete || elem.src !== props.src) {
         startLoading();
     }
-});
+};
+
+onMounted(onSourceChanged);
+watch([() => props.src], onSourceChanged);
 </script>
