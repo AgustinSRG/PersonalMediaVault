@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type TagAPISetBulkBody struct {
@@ -76,7 +79,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	tagNameSet := make(map[string]bool)
 
 	for i, originalTagName := range p.TagNames {
-		tagName := ParseTagName(p.TagNames[i])
+		tagName := core.ParseTagName(p.TagNames[i])
 
 		if len(tagName) == 0 || len(tagName) > 255 {
 			ReturnAPIError(response, 400, "INVALID_TAG_NAME", "Invalid tag name provided: "+originalTagName)
@@ -144,7 +147,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(results)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -153,13 +156,13 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	ReturnAPI_JSON(response, request, jsonResult)
 }
 
-func applyTagIndexAddBulk(session *ActiveSession, wg *sync.WaitGroup, tagName string, media_ids []uint64, results []*TagListAPIItem, resultIndex int) {
+func applyTagIndexAddBulk(session *core.ActiveSession, wg *sync.WaitGroup, tagName string, media_ids []uint64, results []*TagListAPIItem, resultIndex int) {
 	defer wg.Done()
 
-	tag_id, err := GetVault().tags.TagMediaBulk(media_ids, tagName, session.key)
+	tag_id, err := core.GetVault().Tags.TagMediaBulk(media_ids, tagName, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		results[resultIndex] = nil
 		return
 	}
@@ -170,10 +173,10 @@ func applyTagIndexAddBulk(session *ActiveSession, wg *sync.WaitGroup, tagName st
 	}
 }
 
-func applyTagMediaMetadataAddBulk(session *ActiveSession, wg *sync.WaitGroup, media_id uint64, tag_ids []uint64, successMarks []bool, markIndex int) {
+func applyTagMediaMetadataAddBulk(session *core.ActiveSession, wg *sync.WaitGroup, media_id uint64, tag_ids []uint64, successMarks []bool, markIndex int) {
 	defer wg.Done()
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		// Media not found, skip
@@ -181,12 +184,12 @@ func applyTagMediaMetadataAddBulk(session *ActiveSession, wg *sync.WaitGroup, me
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		successMarks[markIndex] = false
 		return
@@ -194,7 +197,7 @@ func applyTagMediaMetadataAddBulk(session *ActiveSession, wg *sync.WaitGroup, me
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		// Media not found, skip
 
@@ -206,16 +209,16 @@ func applyTagMediaMetadataAddBulk(session *ActiveSession, wg *sync.WaitGroup, me
 		meta.AddTag(tag_id)
 	}
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Clear cache
 
-	GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+	core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		successMarks[markIndex] = false
 		return
@@ -355,7 +358,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -364,13 +367,13 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	ReturnAPI_JSON(response, request, jsonResult)
 }
 
-func applyTagIndexRemoveBulk(session *ActiveSession, wg *sync.WaitGroup, tagId uint64, media_ids []uint64, successMarks []bool, removedMarks []bool, bulkIndex int) {
+func applyTagIndexRemoveBulk(session *core.ActiveSession, wg *sync.WaitGroup, tagId uint64, media_ids []uint64, successMarks []bool, removedMarks []bool, bulkIndex int) {
 	defer wg.Done()
 
-	err, tagWasRemoved := GetVault().tags.UnTagMediaBulk(media_ids, tagId, session.key)
+	err, tagWasRemoved := core.GetVault().Tags.UnTagMediaBulk(media_ids, tagId, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		successMarks[bulkIndex] = false
 		return
@@ -380,10 +383,10 @@ func applyTagIndexRemoveBulk(session *ActiveSession, wg *sync.WaitGroup, tagId u
 	successMarks[bulkIndex] = true
 }
 
-func applyTagMediaMetadataRemoveBulk(session *ActiveSession, wg *sync.WaitGroup, media_id uint64, tag_ids []uint64, successMarks []bool, markIndex int) {
+func applyTagMediaMetadataRemoveBulk(session *core.ActiveSession, wg *sync.WaitGroup, media_id uint64, tag_ids []uint64, successMarks []bool, markIndex int) {
 	defer wg.Done()
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		// Media not found, skip
@@ -391,12 +394,12 @@ func applyTagMediaMetadataRemoveBulk(session *ActiveSession, wg *sync.WaitGroup,
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		successMarks[markIndex] = false
 		return
@@ -404,7 +407,7 @@ func applyTagMediaMetadataRemoveBulk(session *ActiveSession, wg *sync.WaitGroup,
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		// Media not found, skip
 
@@ -416,16 +419,16 @@ func applyTagMediaMetadataRemoveBulk(session *ActiveSession, wg *sync.WaitGroup,
 		meta.RemoveTag(tag_id)
 	}
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Clear cache
 
-	GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+	core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		successMarks[markIndex] = false
 		return

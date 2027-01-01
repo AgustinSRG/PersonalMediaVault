@@ -8,6 +8,9 @@ import (
 	"net/http"
 	"os/exec"
 	"strings"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type AboutResult struct {
@@ -37,14 +40,14 @@ func api_about(response http.ResponseWriter, request *http.Request) {
 	// Fetch FFmpeg version
 
 	var out_ffmpeg bytes.Buffer
-	cmd := exec.Command(FFMPEG_BINARY_PATH, "-version")
+	cmd := exec.Command(core.FFMPEG_BINARY_PATH, "-version")
 
 	cmd.Stdout = &out_ffmpeg
 
 	err := cmd.Run()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 	} else {
 		first_line_parts := strings.Split(strings.Split(out_ffmpeg.String(), "\n")[0], " ")
 
@@ -58,14 +61,14 @@ func api_about(response http.ResponseWriter, request *http.Request) {
 	resp, err := http.Get("https://agustinsrg.github.io/pmv-site/last_release.json")
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 	} else {
 		var p LastReleaseFile
 
 		err := json.NewDecoder(resp.Body).Decode(&p)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 		} else {
 			result.LastRelease = p.Version
 		}
@@ -76,7 +79,7 @@ func api_about(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

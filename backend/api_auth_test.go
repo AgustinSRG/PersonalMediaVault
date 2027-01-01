@@ -7,19 +7,21 @@ import (
 	"errors"
 	"net/http/httptest"
 	"os"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func LoginTest(server *httptest.Server) (session string, fingerprint string, e error) {
 	initialUser := os.Getenv("VAULT_INITIAL_USER")
 
 	if initialUser == "" {
-		initialUser = VAULT_DEFAULT_USER
+		initialUser = core.VAULT_DEFAULT_USER
 	}
 
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
 	body, err := json.Marshal(LoginAPIBody{

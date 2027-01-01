@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
@@ -33,20 +35,20 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 	// Check if system is available
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
 		res := AdvancedSearchResultResponse{
 			Scanned:  0,
 			Count:    0,
-			Items:    make([]*MediaListAPIItem, 0),
+			Items:    make([]*core.MediaListAPIItem, 0),
 			Continue: "",
 		}
 
 		jsonResult, err := json.Marshal(res)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -57,18 +59,18 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
-	if !semanticSearchStatus.available {
+	if !semanticSearchStatus.Available {
 		res := AdvancedSearchResultResponse{
 			Scanned:  0,
 			Count:    0,
-			Items:    make([]*MediaListAPIItem, 0),
+			Items:    make([]*core.MediaListAPIItem, 0),
 			Continue: "",
 		}
 
 		jsonResult, err := json.Marshal(res)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -89,8 +91,8 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 		return
 	}
 
-	if p.Vector == nil || len(p.Vector) != int(semanticSearchStatus.dimensions) {
-		ReturnAPIError(response, 400, "INVALID_VECTOR_SIZE", "The size of the vectors are expected to be "+fmt.Sprint(semanticSearchStatus.dimensions))
+	if p.Vector == nil || len(p.Vector) != int(semanticSearchStatus.Dimensions) {
+		ReturnAPIError(response, 400, "INVALID_VECTOR_SIZE", "The size of the vectors are expected to be "+fmt.Sprint(semanticSearchStatus.Dimensions))
 		return
 	}
 
@@ -123,10 +125,10 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 	// Count
 
-	main_index, err := GetVault().index.StartRead()
+	main_index, err := core.GetVault().Index.StartRead()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -135,15 +137,15 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	total_count, err := main_index.Count()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().index.EndRead(main_index)
+		core.GetVault().Index.EndRead(main_index)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().index.EndRead(main_index)
+	core.GetVault().Index.EndRead(main_index)
 
 	// Calculate offset
 
@@ -155,14 +157,14 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 		res := AdvancedSearchResultResponse{
 			Scanned:  0,
 			Count:    0,
-			Items:    make([]*MediaListAPIItem, 0),
+			Items:    make([]*core.MediaListAPIItem, 0),
 			Continue: "",
 		}
 
 		jsonResult, err := json.Marshal(res)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -173,14 +175,14 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 	// Find results
 
-	vectors, nextInternalCt, err := semanticSearch.QueryVectors(request.Context(), &SemanticSearchQuery{
+	vectors, nextInternalCt, err := semanticSearch.QueryVectors(request.Context(), &core.SemanticSearchQuery{
 		Vector:            p.Vector,
 		Limit:             uint64(limit),
 		ContinuationToken: internalContinuationToken,
 	})
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -207,7 +209,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	// Read meta of media items
 
 	mediaItemsInfo := GetMediaMinInfoList(mediaIdList, session, func(media_id uint64) {
-		semanticSearch.RequestMediaIndexRemoval(media_id, session.key, false)
+		semanticSearch.RequestMediaIndexRemoval(media_id, session.GetKey(), false)
 	})
 
 	// Result
@@ -222,7 +224,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -251,7 +253,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 
 	// Check if system is available
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
@@ -260,7 +262,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
-	if !semanticSearchStatus.available {
+	if !semanticSearchStatus.Available {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
@@ -291,7 +293,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	vector, err := semanticSearch.ClipEncodeText(request.Context(), p.Text)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -306,7 +308,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -325,7 +327,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 
 	// Check if system is available
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
@@ -334,7 +336,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
-	if !semanticSearchStatus.available {
+	if !semanticSearchStatus.Available {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
@@ -398,7 +400,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	}
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -413,7 +415,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -432,7 +434,7 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 
 	// Check if system is available
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
@@ -441,7 +443,7 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
-	if !semanticSearchStatus.available {
+	if !semanticSearchStatus.Available {
 		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
@@ -462,7 +464,7 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	embeddings, err := semanticSearch.GetIndexedVectors(request.Context(), media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -478,7 +480,7 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	vector, err := semanticSearch.GetIndexedVector(request.Context(), vectorId)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -498,7 +500,7 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

@@ -24,21 +24,21 @@ func TryLockVault(base_path string) bool {
 	err := os.MkdirAll(base_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		return false
 	}
 
 	lockfile_path, err := filepath.Abs(path.Join(base_path, "vault.lock"))
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		return false
 	}
 
 	f, err := lockfile.New(lockfile_path)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		return false
 	}
 

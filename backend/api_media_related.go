@@ -11,6 +11,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -20,10 +21,10 @@ const RELATED_MEDIA_MAX_SIZE = 256
 // API response for related media
 type MediaAPIRelatedResponse struct {
 	// Self list item
-	Self *MediaListAPIItem `json:"self"`
+	Self *core.MediaListAPIItem `json:"self"`
 
 	// Related media
-	Related []*MediaListAPIItem `json:"related,omitempty"`
+	Related []*core.MediaListAPIItem `json:"related,omitempty"`
 }
 
 func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
@@ -43,19 +44,19 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.ReadMetadata(session.key)
+	meta, err := media.ReadMetadata(session.GetKey())
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -68,7 +69,7 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 
 	var result MediaAPIRelatedResponse
 
-	result.Self = &MediaListAPIItem{
+	result.Self = &core.MediaListAPIItem{
 		Id:       meta.Id,
 		Type:     meta.Type,
 		Title:    meta.Title,
@@ -77,7 +78,7 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if meta.ThumbnailReady {
-		result.Self.Thumbnail = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ThumbnailAsset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.Self.Thumbnail = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ThumbnailAsset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	}
 
 	finalRelatedMediaList := make([]uint64, 0)
@@ -101,7 +102,7 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -110,33 +111,33 @@ func api_getRelatedMedia(response http.ResponseWriter, request *http.Request) {
 	ReturnAPI_JSON(response, request, jsonResult)
 }
 
-func onDeletedRelatedMediaItem(session *ActiveSession, mid uint64, relatedMediaId uint64) {
-	media := GetVault().media.AcquireMediaResource(mid)
+func onDeletedRelatedMediaItem(session *core.ActiveSession, mid uint64, relatedMediaId uint64) {
+	media := core.GetVault().Media.AcquireMediaResource(mid)
 
 	if media == nil {
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		GetVault().media.ReleaseMediaResource(mid)
+		core.GetVault().Media.ReleaseMediaResource(mid)
 
-		LogError(err)
+		utils.LogError(err)
 
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(mid)
+		core.GetVault().Media.ReleaseMediaResource(mid)
 
 		return
 	}
 
 	if len(meta.Related) == 0 {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(mid)
+		core.GetVault().Media.ReleaseMediaResource(mid)
 
 		return
 	}
@@ -151,17 +152,17 @@ func onDeletedRelatedMediaItem(session *ActiveSession, mid uint64, relatedMediaI
 
 	meta.Related = newRelated
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(mid)
+		core.GetVault().Media.ReleaseMediaResource(mid)
 
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(mid)
+	core.GetVault().Media.ReleaseMediaResource(mid)
 }
 
 func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
@@ -201,19 +202,19 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -221,7 +222,7 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -230,7 +231,7 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 	if slices.Contains(meta.Related, p.Id) {
 		// Already added
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(200)
 		return
@@ -238,7 +239,7 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 
 	if len(meta.Related) >= RELATED_MEDIA_MAX_SIZE {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Related media max size reached: "+fmt.Sprint(RELATED_MEDIA_MAX_SIZE))
 		return
@@ -246,18 +247,18 @@ func api_relatedMediaAdd(response http.ResponseWriter, request *http.Request) {
 
 	meta.Related = append(meta.Related, p.Id)
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -294,19 +295,19 @@ func api_relatedMediaRemove(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -314,7 +315,7 @@ func api_relatedMediaRemove(response http.ResponseWriter, request *http.Request)
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -323,7 +324,7 @@ func api_relatedMediaRemove(response http.ResponseWriter, request *http.Request)
 	if !slices.Contains(meta.Related, p.Id) {
 		// Not in related media
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(200)
 		return
@@ -339,18 +340,18 @@ func api_relatedMediaRemove(response http.ResponseWriter, request *http.Request)
 
 	meta.Related = newRelatedMedia
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -392,19 +393,19 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -412,7 +413,7 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -420,7 +421,7 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 
 	if !slices.Contains(meta.Related, p.Id) && len(meta.Related) >= RELATED_MEDIA_MAX_SIZE {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Related media max size reached: "+fmt.Sprint(RELATED_MEDIA_MAX_SIZE))
 		return
@@ -459,18 +460,18 @@ func api_relatedMediaMove(response http.ResponseWriter, request *http.Request) {
 
 	meta.Related = newRelatedMedia
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -512,19 +513,19 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -532,7 +533,7 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -540,7 +541,7 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 
 	if len(p.List) >= RELATED_MEDIA_MAX_SIZE {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Related media max size reached: "+fmt.Sprint(RELATED_MEDIA_MAX_SIZE))
 		return
@@ -549,7 +550,7 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 	for _, id := range p.List {
 		if id == media_id {
 			media.CancelWrite()
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 400, "NOT_SELF_ALLOWED", "The related media list cannot contain the media itself")
 			return
@@ -558,18 +559,18 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 
 	meta.Related = utils.IdListPruneRepeatedElements(p.List)
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }

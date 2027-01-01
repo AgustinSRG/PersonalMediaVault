@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -31,7 +32,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	userConfig, err := GetVault().config.Read(session.key)
+	userConfig, err := core.GetVault().Config.Read(session.GetKey())
 
 	if err != nil {
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
@@ -54,7 +55,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	part, err := reader.NextPart()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -76,14 +77,14 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 		mediaTitle = mediaTitle[:255]
 	}
 
-	tempFile := GetTemporalFileName("", false)
+	tempFile := core.GetTemporalFileName("", false)
 
 	// Write to temp file
 
 	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -97,10 +98,10 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -119,10 +120,10 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 		_, err = f.Write(buf[:n])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -133,12 +134,12 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Probe uploaded file
 
-	probe_data, err := ProbeMediaFileWithFFProbe(tempFile)
+	probe_data, err := core.ProbeMediaFileWithFFProbe(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 400, "INVALID_MEDIA", "Invalid media file provided")
 		return
@@ -146,49 +147,49 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Create initial media
 
-	media_id, err := GetVault().media.NextMediaId()
+	media_id, err := core.GetVault().Media.NextMediaId()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = media.CreateNewMediaAsset(session.key, probe_data.Type, mediaTitle, probe_data.Duration, probe_data.Width, probe_data.Height, probe_data.Fps)
+	err = media.CreateNewMediaAsset(session.GetKey(), probe_data.Type, mediaTitle, probe_data.Duration, probe_data.Width, probe_data.Height, probe_data.Fps)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Add to main index
 
 	err = AddMediaToMainIndex(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -202,12 +203,12 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 		album_id, err := strconv.ParseUint(albumIdQuery, 10, 64)
 
 		if err == nil {
-			_, err = GetVault().albums.AddMediaToAlbum(album_id, media_id, session.key)
+			_, err = core.GetVault().Albums.AddMediaToAlbum(album_id, media_id, session.GetKey())
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
-				DeleteTemporalFile(tempFile)
+				core.DeleteTemporalFile(tempFile)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
@@ -220,14 +221,14 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	go func() {
 		BackgroundTaskGenerateThumbnail(session, media_id, tempFile, probe_data)
 
-		GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+		core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 		BackgroundTaskSaveOriginal(session, media_id, tempFile, ext, probe_data, fileName, fileSize, userConfig)
 
 		BackgroundTaskExtractSubtitles(session, media_id, tempFile, probe_data)
 		BackgroundTaskExtractAudios(session, media_id, tempFile, probe_data)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 	}()
 
 	// Return the new ID to the client
@@ -239,7 +240,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -248,11 +249,11 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	ReturnAPI_JSON(response, request, jsonResult)
 }
 
-func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, tempFile string, probe_data *FFprobeMediaResult) {
-	thumbnail, err := GenerateThumbnailFromMedia(tempFile, probe_data)
+func BackgroundTaskGenerateThumbnail(session *core.ActiveSession, media_id uint64, tempFile string, probe_data *core.FFprobeMediaResult) {
+	thumbnail, err := core.GenerateThumbnailFromMedia(tempFile, probe_data)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		return
 	}
@@ -263,33 +264,33 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 
 	// Encrypt the thumbnail
 
-	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.key)
+	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.GetKey())
 
-	DeleteTemporalFile(thumbnail)
+	core.DeleteTemporalFile(thumbnail)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		return
 	}
 
 	// Put the thumbnail into the media assets
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		_ = os.Remove(thumb_encrypted_file)
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -299,7 +300,7 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -307,14 +308,14 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 	thumb_asset := meta.NextAssetID
 	meta.NextAssetID++
 
-	success, asset_path, asset_lock := media.AcquireAsset(thumb_asset, ASSET_SINGLE_FILE)
+	success, asset_path, asset_lock := media.AcquireAsset(thumb_asset, core.ASSET_SINGLE_FILE)
 
 	if !success {
 		media.CancelWrite()
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -330,13 +331,13 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 	media.ReleaseAsset(thumb_asset)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		media.CancelWrite()
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -346,28 +347,28 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 	meta.ThumbnailAsset = thumb_asset
 
 	// Save
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 }
 
-func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tempFile string, probe_data *FFprobeMediaResult) {
-	if probe_data.Type != MediaTypeVideo && probe_data.Type != MediaTypeAudio {
+func BackgroundTaskExtractSubtitles(session *core.ActiveSession, media_id uint64, tempFile string, probe_data *core.FFprobeMediaResult) {
+	if probe_data.Type != core.MediaTypeVideo && probe_data.Type != core.MediaTypeAudio {
 		return // Not applicable
 	}
 
-	tmpPath, files, err := ExtractSubtitlesFiles(tempFile, probe_data)
+	tmpPath, files, err := core.ExtractSubtitlesFiles(tempFile, probe_data)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		return
 	}
@@ -375,37 +376,37 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 	for i := 0; i < len(files); i++ {
 		// Encrypt the SRT file
 
-		srt_encrypted_file, err := EncryptAssetFile(files[i].file, session.key)
+		srt_encrypted_file, err := EncryptAssetFile(files[i].File, session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
 
 		// Put the subtitles into the media assets
 
-		media := GetVault().media.AcquireMediaResource(media_id)
+		media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 		if media == nil {
 			_ = os.Remove(srt_encrypted_file)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 			return
 		}
 
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = os.Remove(srt_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -415,9 +416,9 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 
 			_ = os.Remove(srt_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -425,16 +426,16 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 		srt_asset := meta.NextAssetID
 		meta.NextAssetID++
 
-		success, asset_path, asset_lock := media.AcquireAsset(srt_asset, ASSET_SINGLE_FILE)
+		success, asset_path, asset_lock := media.AcquireAsset(srt_asset, core.ASSET_SINGLE_FILE)
 
 		if !success {
 			media.CancelWrite()
 
 			_ = os.Remove(srt_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -450,15 +451,15 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 		media.ReleaseAsset(srt_asset)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			media.CancelWrite()
 
 			_ = os.Remove(srt_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -469,33 +470,33 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 		}
 
 		// Save
-		err = media.EndWrite(meta, session.key, false)
+		err = media.EndWrite(meta, session.GetKey(), false)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 	}
 
-	DeleteTemporalPath(tmpPath) // Remove temp path for subtitles
+	core.DeleteTemporalPath(tmpPath) // Remove temp path for subtitles
 }
 
-func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFile string, probe_data *FFprobeMediaResult) {
-	if probe_data.Type != MediaTypeVideo {
+func BackgroundTaskExtractAudios(session *core.ActiveSession, media_id uint64, tempFile string, probe_data *core.FFprobeMediaResult) {
+	if probe_data.Type != core.MediaTypeVideo {
 		return // Not applicable
 	}
 
-	tmpPath, files, err := ExtractAudioTracks(tempFile, probe_data)
+	tmpPath, files, err := core.ExtractAudioTracks(tempFile, probe_data)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		return
 	}
@@ -503,37 +504,37 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 	for i := 0; i < len(files); i++ {
 		// Encrypt the MP3 file
 
-		mp3_encrypted_file, err := EncryptAssetFile(files[i].file, session.key)
+		mp3_encrypted_file, err := EncryptAssetFile(files[i].File, session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
 
 		// Put the subtitles into the media assets
 
-		media := GetVault().media.AcquireMediaResource(media_id)
+		media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 		if media == nil {
 			_ = os.Remove(mp3_encrypted_file)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 			return
 		}
 
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = os.Remove(mp3_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -543,9 +544,9 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 
 			_ = os.Remove(mp3_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -553,16 +554,16 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 		audio_asset := meta.NextAssetID
 		meta.NextAssetID++
 
-		success, asset_path, asset_lock := media.AcquireAsset(audio_asset, ASSET_SINGLE_FILE)
+		success, asset_path, asset_lock := media.AcquireAsset(audio_asset, core.ASSET_SINGLE_FILE)
 
 		if !success {
 			media.CancelWrite()
 
 			_ = os.Remove(mp3_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -578,15 +579,15 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 		media.ReleaseAsset(audio_asset)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			media.CancelWrite()
 
 			_ = os.Remove(mp3_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
@@ -597,33 +598,33 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 		}
 
 		// Save
-		err = media.EndWrite(meta, session.key, false)
+		err = media.EndWrite(meta, session.GetKey(), false)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			DeleteTemporalPath(tmpPath)
+			core.DeleteTemporalPath(tmpPath)
 
 			return
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 	}
 
-	DeleteTemporalPath(tmpPath) // Remove temp path for subtitles
+	core.DeleteTemporalPath(tmpPath) // Remove temp path for subtitles
 }
 
-func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFile string, ext string, probe_data *FFprobeMediaResult, originalFileName string, originalFileSize uint64, userConfig *UserConfig) {
+func BackgroundTaskSaveOriginal(session *core.ActiveSession, media_id uint64, tempFile string, ext string, probe_data *core.FFprobeMediaResult, originalFileName string, originalFileSize uint64, userConfig *core.UserConfig) {
 	// Encrypt the original file
 
 	preservingOriginal := !probe_data.Encoded && userConfig.PreserveOriginalBeforeEncoding
 
-	original_encrypted_file, err := EncryptOriginalAssetFile(media_id, tempFile, session.key, preservingOriginal, false)
+	original_encrypted_file, err := EncryptOriginalAssetFile(media_id, tempFile, session.GetKey(), preservingOriginal, false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		return
 	}
 
@@ -633,10 +634,10 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		// Media will be encoded, but user config
 		// requires the original to be preserved
 
-		original_preserved_encrypted_file, err = EncryptOriginalAssetFile(media_id, tempFile, session.key, true, true)
+		original_preserved_encrypted_file, err = EncryptOriginalAssetFile(media_id, tempFile, session.GetKey(), true, true)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 			_ = os.Remove(original_encrypted_file)
 			return
 		}
@@ -644,7 +645,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 
 	// Put the original into the media assets
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		_ = os.Remove(original_encrypted_file)
@@ -654,10 +655,10 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(original_encrypted_file)
 
@@ -665,7 +666,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 			_ = os.Remove(original_preserved_encrypted_file)
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -679,7 +680,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 			_ = os.Remove(original_preserved_encrypted_file)
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -687,7 +688,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 	original_asset := meta.NextAssetID
 	meta.NextAssetID++
 
-	success, asset_path, asset_lock := media.AcquireAsset(original_asset, ASSET_SINGLE_FILE)
+	success, asset_path, asset_lock := media.AcquireAsset(original_asset, core.ASSET_SINGLE_FILE)
 
 	if !success {
 		media.CancelWrite()
@@ -698,7 +699,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 			_ = os.Remove(original_preserved_encrypted_file)
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -714,7 +715,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 	media.ReleaseAsset(original_asset)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		media.CancelWrite()
 
@@ -724,7 +725,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 			_ = os.Remove(original_preserved_encrypted_file)
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -738,16 +739,16 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		attachment_asset := meta.NextAssetID
 		meta.NextAssetID++
 
-		success, asset_path, asset_lock := media.AcquireAsset(attachment_asset, ASSET_SINGLE_FILE)
+		success, asset_path, asset_lock := media.AcquireAsset(attachment_asset, core.ASSET_SINGLE_FILE)
 
 		if !success {
-			LogError(err)
+			utils.LogError(err)
 
 			media.CancelWrite()
 
 			_ = os.Remove(original_preserved_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			return
 		}
@@ -763,13 +764,13 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		media.ReleaseAsset(attachment_asset)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			media.CancelWrite()
 
 			_ = os.Remove(original_preserved_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			return
 		}
@@ -789,26 +790,26 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		meta.OriginalEncoded = false
 		meta.OriginalExtension = ext
 		meta.OriginalAsset = original_asset
-		meta.OriginalTask = GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_ORIGINAL, nil, true)
+		meta.OriginalTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_ORIGINAL, nil, true)
 	}
 
-	if meta.Type == MediaTypeVideo {
+	if meta.Type == core.MediaTypeVideo {
 		// Previews
 		meta.PreviewsReady = false
 		meta.PreviewsAsset = 0
 		meta.PreviewsInterval = 0
-		meta.PreviewsTask = GetVault().tasks.AddTask(session, media_id, TASK_IMAGE_PREVIEWS, nil, false)
+		meta.PreviewsTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_IMAGE_PREVIEWS, nil, false)
 	}
 
 	// Other resolutions
-	if meta.Type == MediaTypeVideo && userConfig.Resolutions != nil {
+	if meta.Type == core.MediaTypeVideo && userConfig.Resolutions != nil {
 		for i := 0; i < len(userConfig.Resolutions); i++ {
 			adaptedResolution := userConfig.Resolutions[i].Adapt(meta.Width, meta.Height)
 
 			if adaptedResolution.Fits(meta.Width, meta.Height, probe_data.Fps) {
 				// Spawn task
 
-				task_id := GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_RESOLUTION, &UserConfigResolution{
+				task_id := core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_RESOLUTION, &core.UserConfigResolution{
 					Width:  adaptedResolution.Width,
 					Height: adaptedResolution.Height,
 					Fps:    adaptedResolution.Fps,
@@ -816,7 +817,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 
 				// Save resolution
 
-				resolution := MediaResolution{
+				resolution := core.MediaResolution{
 					Width:     adaptedResolution.Width,
 					Height:    adaptedResolution.Height,
 					Fps:       adaptedResolution.Fps,
@@ -829,14 +830,14 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 				meta.Resolutions = append(meta.Resolutions, resolution)
 			}
 		}
-	} else if meta.Type == MediaTypeImage && userConfig.ImageResolutions != nil {
+	} else if meta.Type == core.MediaTypeImage && userConfig.ImageResolutions != nil {
 		for i := 0; i < len(userConfig.ImageResolutions); i++ {
 			adaptedResolution := userConfig.ImageResolutions[i].Adapt(meta.Width, meta.Height)
 
 			if adaptedResolution.Fits(meta.Width, meta.Height) {
 				// Spawn task
 
-				task_id := GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_RESOLUTION, &UserConfigResolution{
+				task_id := core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_RESOLUTION, &core.UserConfigResolution{
 					Width:  adaptedResolution.Width,
 					Height: adaptedResolution.Height,
 					Fps:    1,
@@ -844,7 +845,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 
 				// Save resolution
 
-				resolution := MediaResolution{
+				resolution := core.MediaResolution{
 					Width:     adaptedResolution.Width,
 					Height:    adaptedResolution.Height,
 					Fps:       1,
@@ -860,45 +861,45 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 	}
 
 	// Save
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Index (semantic search)
 
 	if meta.OriginalEncoded {
-		semanticSearch := GetVault().semanticSearch
+		semanticSearch := core.GetVault().SemanticSearch
 
-		if semanticSearch != nil && semanticSearch.GetStatus().available {
-			semanticSearch.RequestMediaIndexing(media_id, session.key, false)
+		if semanticSearch != nil && semanticSearch.GetStatus().Available {
+			semanticSearch.RequestMediaIndexing(media_id, session.GetKey(), false)
 		}
 	}
 }
 
 func AddMediaToMainIndex(media_id uint64) error {
-	main_index, err := GetVault().index.StartWrite()
+	main_index, err := core.GetVault().Index.StartWrite()
 
 	if err != nil {
 		return err
 	}
 
-	_, _, err = main_index.file.AddValue(media_id)
+	_, _, err = main_index.File.AddValue(media_id)
 
 	if err != nil {
-		GetVault().index.CancelWrite(main_index)
+		core.GetVault().Index.CancelWrite(main_index)
 
 		return err
 	}
 
-	err = GetVault().index.EndWrite(main_index)
+	err = core.GetVault().Index.EndWrite(main_index)
 
 	return err
 }

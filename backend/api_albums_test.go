@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *testing.T, name string) (albumId uint64, e error) {
@@ -74,7 +76,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
 	// Create albums
@@ -194,21 +196,21 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Upload test media
 
-	media1, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Media 1", fmt.Sprint(album1))
+	media1, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Media 1", fmt.Sprint(album1))
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	media2, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Media 2", fmt.Sprint(album1))
+	media2, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Media 2", fmt.Sprint(album1))
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	media3, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Media 3", fmt.Sprint(album2))
+	media3, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Media 3", fmt.Sprint(album2))
 
 	if err != nil {
 		t.Error(err)

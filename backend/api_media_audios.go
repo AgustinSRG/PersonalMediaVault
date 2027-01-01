@@ -14,6 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -73,7 +74,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	part, err := reader.NextPart()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -82,14 +83,14 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	fileName := part.FileName()
 	ext := utils.GetExtensionFromFileName(fileName)
 
-	tempFile := GetTemporalFileName(ext, false)
+	tempFile := core.GetTemporalFileName(ext, false)
 
 	// Write to temp file
 
 	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -102,10 +103,10 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -122,10 +123,10 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 		_, err = f.Write(buf[:n])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -136,18 +137,18 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 	// Probe uploaded file
 
-	probeRes, err := ProbeMediaFileWithFFProbe(tempFile)
+	probeRes, err := core.ProbeMediaFileWithFFProbe(tempFile)
 
 	if err != nil {
-		LogError(err)
-		DeleteTemporalFile(tempFile)
+		utils.LogError(err)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
 		return
 	}
 
-	if probeRes.Type != MediaTypeAudio || !probeRes.Encoded {
-		DeleteTemporalFile(tempFile)
+	if probeRes.Type != core.MediaTypeAudio || !probeRes.Encoded {
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
 		return
@@ -155,12 +156,12 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 	// Encrypt the audio file
 
-	audio_encrypted_file, err := EncryptAssetFile(tempFile, session.key)
+	audio_encrypted_file, err := EncryptAssetFile(tempFile, session.GetKey())
 
-	DeleteTemporalFile(tempFile)
+	core.DeleteTemporalFile(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -168,7 +169,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 	// Put the audio into the media assets
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		_ = os.Remove(audio_encrypted_file)
@@ -177,14 +178,14 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(audio_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -195,18 +196,18 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		_ = os.Remove(audio_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	if meta.Type != MediaTypeVideo {
+	if meta.Type != core.MediaTypeVideo {
 		media.CancelWrite()
 
 		_ = os.Remove(audio_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos.")
 		return
@@ -215,14 +216,14 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	audio_asset := meta.NextAssetID
 	meta.NextAssetID++
 
-	success, asset_path, asset_lock := media.AcquireAsset(audio_asset, ASSET_SINGLE_FILE)
+	success, asset_path, asset_lock := media.AcquireAsset(audio_asset, core.ASSET_SINGLE_FILE)
 
 	if !success {
 		media.CancelWrite()
 
 		_ = os.Remove(audio_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -239,13 +240,13 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	media.ReleaseAsset(audio_asset)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		media.CancelWrite()
 
 		_ = os.Remove(audio_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -258,7 +259,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 		meta.AddAudioTrack(audioId, audioName, audio_asset)
 	} else {
 		// Remove old asset
-		GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.AudioTracks[audioIndex].Asset, ASSET_SINGLE_FILE)
+		core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.AudioTracks[audioIndex].Asset, core.ASSET_SINGLE_FILE)
 
 		// Set new values
 		meta.AudioTracks[audioIndex].Asset = audio_asset
@@ -266,31 +267,31 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	}
 
 	// Save
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	var result AudioTrackAPIResponse
 
 	result.Id = audioId
 	result.Name = audioName
-	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(audio_asset) + "/audio.mp3" + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(audio_asset) + "/audio.mp3" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 	// Response
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -327,19 +328,19 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	audioId := request.URL.Query().Get("id")
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -347,7 +348,7 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -356,24 +357,24 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	if audioIndex != -1 {
 		// Remove old asset
-		GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.AudioTracks[audioIndex].Asset, ASSET_SINGLE_FILE)
+		core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.AudioTracks[audioIndex].Asset, core.ASSET_SINGLE_FILE)
 
 		// Remove entry
 		meta.RemoveAudioTrack(audioIndex)
 	}
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -427,19 +428,19 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	audioId := request.URL.Query().Get("id")
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -447,7 +448,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -456,7 +457,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	if audioIndex == -1 {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Audio track not found")
 		return
 	}
@@ -465,7 +466,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 	if otherAudioIndex != audioIndex && otherAudioIndex != -1 {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 400, "INVALID_NAME", "There is another audio with the same name")
 		return
 	}
@@ -473,18 +474,18 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	meta.AudioTracks[audioIndex].Id = p.Id
 	meta.AudioTracks[audioIndex].Name = p.Name
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }

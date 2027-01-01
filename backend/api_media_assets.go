@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	"github.com/gorilla/mux"
@@ -109,25 +110,25 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 		mimeType = "text/pain"
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
-	found, asset_path, asset_lock := media.AcquireAsset(asset_id, ASSET_SINGLE_FILE)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
+	found, asset_path, asset_lock := media.AcquireAsset(asset_id, core.ASSET_SINGLE_FILE)
 
 	if !found {
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		response.WriteHeader(404)
 		return
 	}
 
 	asset_lock.StartRead() // Start reading the asset
 
-	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, utils.FILE_PERMISSION)
+	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.GetKey(), utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogDebug("Error reading asset file (" + asset_path + "): " + err.Error())
+		utils.LogDebug("Error reading asset file (" + asset_path + "): " + err.Error())
 
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(404)
 		return
@@ -162,7 +163,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.Header().Set("Content-Range", "bytes */"+fmt.Sprint(s.FileSize()))
 
@@ -178,9 +179,9 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 			asset_lock.EndRead()
 			media.ReleaseAsset(asset_id)
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
-			LogError(err)
+			utils.LogError(err)
 			response.WriteHeader(500)
 			return
 		}
@@ -221,7 +222,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		return
 	}
@@ -236,13 +237,13 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 		c, err := s.Read(buf)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			s.Close()
 
 			asset_lock.EndRead()
 			media.ReleaseAsset(asset_id)
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			return
 		}
@@ -252,7 +253,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 			asset_lock.EndRead()
 			media.ReleaseAsset(asset_id)
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			return
 		}
@@ -272,7 +273,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 			asset_lock.EndRead()
 			media.ReleaseAsset(asset_id)
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			return
 		}
@@ -282,7 +283,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 	asset_lock.EndRead()
 	media.ReleaseAsset(asset_id)
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 }
 
 func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Request) {
@@ -325,11 +326,11 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
-	found, asset_path, asset_lock := media.AcquireAsset(asset_id, ASSET_MULTI_FILE)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
+	found, asset_path, asset_lock := media.AcquireAsset(asset_id, core.ASSET_MULTI_FILE)
 
 	if !found {
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(404)
 		return
@@ -342,7 +343,7 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 	if err != nil {
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(404)
 		return
@@ -353,7 +354,7 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		response.WriteHeader(404)
 		return
@@ -364,13 +365,13 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 	b, err := s.GetFile(preview_img_index)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		s.Close()
 
 		asset_lock.EndRead()
 		media.ReleaseAsset(asset_id)
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -380,14 +381,14 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 
 	asset_lock.EndRead()
 	media.ReleaseAsset(asset_id)
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Decrypt the data
 
-	d, err := encrypted_storage.DecryptFileContents(b, session.key)
+	d, err := encrypted_storage.DecryptFileContents(b, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

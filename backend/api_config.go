@@ -5,6 +5,9 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 func api_getConfig(response http.ResponseWriter, request *http.Request) {
@@ -15,10 +18,10 @@ func api_getConfig(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	config, err := GetVault().config.Read(session.key)
+	config, err := core.GetVault().Config.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -27,7 +30,7 @@ func api_getConfig(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(config)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -44,7 +47,7 @@ func api_setConfig(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
@@ -55,7 +58,7 @@ func api_setConfig(response http.ResponseWriter, request *http.Request) {
 
 	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
 
-	var p UserConfig
+	var p core.UserConfig
 
 	err := json.NewDecoder(request.Body).Decode(&p)
 	if err != nil {
@@ -64,28 +67,28 @@ func api_setConfig(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if p.Resolutions == nil {
-		p.Resolutions = make([]UserConfigResolution, 0)
+		p.Resolutions = make([]core.UserConfigResolution, 0)
 	}
 
-	err = GetVault().config.Write(&p, session.key)
+	err = core.GetVault().Config.Write(&p, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().tasks.LoadUserConfigParams(session.key)
+	err = core.GetVault().Tasks.LoadUserConfigParams(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	LogSecurity("[ADMIN] [From IP: " + GetClientIP(request) + "] Updated vault internal configuration")
+	utils.LogSecurity("[ADMIN] [From IP: " + utils.GetClientIP(request) + "] Updated vault internal configuration")
 
 	response.WriteHeader(200)
 }

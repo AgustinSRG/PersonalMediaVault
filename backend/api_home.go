@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"sync"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
@@ -33,7 +35,7 @@ type HomePageGroupApi struct {
 	ElementsCount int `json:"elementsCount"`
 }
 
-func minifyHomePageGroup(g *HomePageGroup) HomePageGroupApi {
+func minifyHomePageGroup(g *core.HomePageGroup) HomePageGroupApi {
 	return HomePageGroupApi{
 		Id:            g.Id,
 		Type:          g.Type,
@@ -50,10 +52,10 @@ func api_listHomePageGroups(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -68,7 +70,7 @@ func api_listHomePageGroups(response http.ResponseWriter, request *http.Request)
 	jsonResult, err := json.Marshal(res)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -78,13 +80,13 @@ func api_listHomePageGroups(response http.ResponseWriter, request *http.Request)
 }
 
 type HomeElementApiResult struct {
-	Media *MediaListAPIItem `json:"media,omitempty"`
-	Album *AlbumAPIItem     `json:"album,omitempty"`
+	Media *core.MediaListAPIItem `json:"media,omitempty"`
+	Album *AlbumAPIItem          `json:"album,omitempty"`
 }
 
 // Gets media minified info (preview) for a single item in a list
 // Runs in a co-routine
-func GetMediaMinInfoListTaskHome(mediaId uint64, session *ActiveSession, result []*HomeElementApiResult, index int, wg *sync.WaitGroup) {
+func GetMediaMinInfoListTaskHome(mediaId uint64, session *core.ActiveSession, result []*HomeElementApiResult, index int, wg *sync.WaitGroup) {
 	defer wg.Done()
 	result[index] = &HomeElementApiResult{
 		Media: GetMediaMinInfo(mediaId, session, nil),
@@ -93,7 +95,7 @@ func GetMediaMinInfoListTaskHome(mediaId uint64, session *ActiveSession, result 
 
 // Gets media minified info (preview) for a list
 // Uses co-routines
-func GetHomeElementsMinInfoList(list []HomePageElement, albums *VaultAlbumsData, session *ActiveSession) []*HomeElementApiResult {
+func GetHomeElementsMinInfoList(list []core.HomePageElement, albums *core.VaultAlbumsData, session *core.ActiveSession) []*HomeElementApiResult {
 	result := make([]*HomeElementApiResult, len(list))
 
 	if len(list) == 0 {
@@ -105,7 +107,7 @@ func GetHomeElementsMinInfoList(list []HomePageElement, albums *VaultAlbumsData,
 	wg.Add(len(list))
 
 	for i, e := range list {
-		if e.ElementType == HOME_PAGE_ELEMENT_TYPE_ALBUM {
+		if e.ElementType == core.HOME_PAGE_ELEMENT_TYPE_ALBUM {
 			album := albums.Albums[e.Id]
 
 			if album != nil {
@@ -158,10 +160,10 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -176,10 +178,10 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 
 	elements := config.Groups[groupPos].Elements
 
-	albums, err := GetVault().albums.ReadAlbums(session.key)
+	albums, err := core.GetVault().Albums.ReadAlbums(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -190,7 +192,7 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -235,17 +237,17 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 		return
 	}
 
-	if !validateGroupType(p.GroupType) {
+	if !core.ValidateGroupType(p.GroupType) {
 		ReturnAPIError(response, 400, "INVALID_GROUP_TYPE", "Invalid group type provided.")
 		return
 	}
 
 	// Checks
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -258,10 +260,10 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Update
 
-	groupId, err := GetVault().homePage.CreateGroup(session.key, p.Name, p.GroupType, p.Prepend)
+	groupId, err := core.GetVault().HomePage.CreateGroup(session.GetKey(), p.Name, p.GroupType, p.Prepend)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -279,7 +281,7 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 	jsonResult, err := json.Marshal(res)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -333,10 +335,10 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Checks
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -351,10 +353,10 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Update
 
-	err = GetVault().homePage.RenameGroup(session.key, groupId, p.Name)
+	err = core.GetVault().HomePage.RenameGroup(session.GetKey(), groupId, p.Name)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -405,10 +407,10 @@ func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) 
 
 	// Checks
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -423,10 +425,10 @@ func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) 
 
 	// Update
 
-	err = GetVault().homePage.MoveGroup(session.key, groupId, p.Position)
+	err = core.GetVault().HomePage.MoveGroup(session.GetKey(), groupId, p.Position)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -449,10 +451,10 @@ type HomePageElementMove struct {
 }
 
 type SetElementsHomePageGroupBody struct {
-	Elements      []HomePageElement    `json:"elements,omitempty"`
-	AddElement    *HomePageElement     `json:"add,omitempty"`
-	DeleteElement *HomePageElement     `json:"delete,omitempty"`
-	MoveElement   *HomePageElementMove `json:"move,omitempty"`
+	Elements      []core.HomePageElement `json:"elements,omitempty"`
+	AddElement    *core.HomePageElement  `json:"add,omitempty"`
+	DeleteElement *core.HomePageElement  `json:"delete,omitempty"`
+	MoveElement   *HomePageElementMove   `json:"move,omitempty"`
 }
 
 func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Request) {
@@ -491,10 +493,10 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 
 	// Checks
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -507,14 +509,14 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	if config.Groups[groupPos].Type != HOME_PAGE_GROUP_CUSTOM {
+	if config.Groups[groupPos].Type != core.HOME_PAGE_GROUP_CUSTOM {
 		ReturnAPIError(response, 400, "NOT_CUSTOM_GROUP", "Only custom groups can have elements.")
 		return
 	}
 
 	if p.AddElement != nil {
-		if p.AddElement.ElementType > HOME_PAGE_ELEMENT_TYPE_ALBUM {
-			p.AddElement.ElementType = HOME_PAGE_ELEMENT_TYPE_MEDIA
+		if p.AddElement.ElementType > core.HOME_PAGE_ELEMENT_TYPE_ALBUM {
+			p.AddElement.ElementType = core.HOME_PAGE_ELEMENT_TYPE_MEDIA
 		}
 
 		if len(config.Groups[groupPos].Elements) >= GROUP_ELEMENTS_LIMIT {
@@ -522,28 +524,28 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 			return
 		}
 
-		err = GetVault().homePage.AddGroupElement(session.key, groupId, *p.AddElement)
+		err = core.GetVault().HomePage.AddGroupElement(session.GetKey(), groupId, *p.AddElement)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	} else if p.DeleteElement != nil {
-		err = GetVault().homePage.DeleteGroupElement(session.key, groupId, *p.DeleteElement)
+		err = core.GetVault().HomePage.DeleteGroupElement(session.GetKey(), groupId, *p.DeleteElement)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	} else if p.MoveElement != nil {
-		err = GetVault().homePage.MoveGroupElement(session.key, groupId, HomePageElement{ElementType: p.MoveElement.ElementType, Id: p.MoveElement.Id}, p.MoveElement.Position)
+		err = core.GetVault().HomePage.MoveGroupElement(session.GetKey(), groupId, core.HomePageElement{ElementType: p.MoveElement.ElementType, Id: p.MoveElement.Id}, p.MoveElement.Position)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -556,15 +558,15 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 
 		for i := range p.Elements {
 			// Ensure the element types are valid
-			if p.Elements[i].ElementType > HOME_PAGE_ELEMENT_TYPE_ALBUM {
-				p.Elements[i].ElementType = HOME_PAGE_ELEMENT_TYPE_MEDIA
+			if p.Elements[i].ElementType > core.HOME_PAGE_ELEMENT_TYPE_ALBUM {
+				p.Elements[i].ElementType = core.HOME_PAGE_ELEMENT_TYPE_MEDIA
 			}
 		}
 
-		err = GetVault().homePage.SetGroupElementList(session.key, groupId, p.Elements)
+		err = core.GetVault().HomePage.SetGroupElementList(session.GetKey(), groupId, p.Elements)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -606,10 +608,10 @@ func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Checks
 
-	config, err := GetVault().homePage.Read(session.key)
+	config, err := core.GetVault().HomePage.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -625,10 +627,10 @@ func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Update
 
-	err = GetVault().homePage.DeleteGroup(session.key, groupId)
+	err = core.GetVault().HomePage.DeleteGroup(session.GetKey(), groupId)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

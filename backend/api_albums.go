@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strconv"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
@@ -24,18 +26,18 @@ type AlbumAPIItemMinified struct {
 	Name string `json:"name"`
 }
 
-func getAlbumThumbnail(album_id uint64, metadata *VaultAlbumData, session *ActiveSession) string {
+func getAlbumThumbnail(album_id uint64, metadata *core.VaultAlbumData, session *core.ActiveSession) string {
 	if metadata != nil && metadata.Thumbnail != nil {
-		return "/assets/album_thumb/" + fmt.Sprint(*metadata.Thumbnail) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+		return "/assets/album_thumb/" + fmt.Sprint(*metadata.Thumbnail) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	}
 
-	has_thumbnail, media_id, thumbnail_asset, has_asset_thumbnail := GetVault().albums.thumbnail_cache.GetAlbumThumbnail(album_id, session.key)
+	has_thumbnail, media_id, thumbnail_asset, has_asset_thumbnail := core.GetVault().Albums.GetThumbnailCache().GetAlbumThumbnail(album_id, session.GetKey())
 
 	if has_thumbnail {
 		if has_asset_thumbnail {
-			return "/assets/album_thumb/" + fmt.Sprint(thumbnail_asset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+			return "/assets/album_thumb/" + fmt.Sprint(thumbnail_asset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 		} else {
-			return "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(thumbnail_asset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+			return "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(thumbnail_asset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 		}
 	} else {
 		return ""
@@ -52,10 +54,10 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 
 	minMode := request.URL.Query().Get("mode") == "min"
 
-	albums, err := GetVault().albums.ReadAlbums(session.key)
+	albums, err := core.GetVault().Albums.ReadAlbums(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -82,7 +84,7 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 		jsonResult, err := json.Marshal(result)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -106,7 +108,7 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 		jsonResult, err := json.Marshal(result)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -117,11 +119,11 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 }
 
 type AlbumAPIDetail struct {
-	Id           uint64              `json:"id"`
-	Name         string              `json:"name"`
-	List         []*MediaListAPIItem `json:"list"`
-	LastModified int64               `json:"lm"`        // Last modified timestamp
-	Thumbnail    string              `json:"thumbnail"` // This thumbnail is from the first media asset in the album
+	Id           uint64                   `json:"id"`
+	Name         string                   `json:"name"`
+	List         []*core.MediaListAPIItem `json:"list"`
+	LastModified int64                    `json:"lm"`        // Last modified timestamp
+	Thumbnail    string                   `json:"thumbnail"` // This thumbnail is from the first media asset in the album
 }
 
 func api_getAlbum(response http.ResponseWriter, request *http.Request) {
@@ -141,10 +143,10 @@ func api_getAlbum(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	albums, err := GetVault().albums.ReadAlbums(session.key)
+	albums, err := core.GetVault().Albums.ReadAlbums(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -169,7 +171,7 @@ func api_getAlbum(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -214,10 +216,10 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	album_id, err := GetVault().albums.CreateAlbum(p.Name, session.key)
+	album_id, err := core.GetVault().Albums.CreateAlbum(p.Name, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -230,7 +232,7 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -267,13 +269,13 @@ func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from home page
 
-	err = GetVault().homePage.OnElementDelete(session.key, HomePageElement{
-		ElementType: HOME_PAGE_ELEMENT_TYPE_ALBUM,
+	err = core.GetVault().HomePage.OnElementDelete(session.GetKey(), core.HomePageElement{
+		ElementType: core.HOME_PAGE_ELEMENT_TYPE_ALBUM,
 		Id:          album_id,
 	})
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -281,10 +283,10 @@ func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from vault
 
-	err = GetVault().albums.DeleteAlbum(album_id, session.key)
+	err = core.GetVault().Albums.DeleteAlbum(album_id, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -335,10 +337,10 @@ func api_renameAlbum(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Start Write
-	album_found, err := GetVault().albums.RenameAlbum(album_id, p.Name, session.key)
+	album_found, err := core.GetVault().Albums.RenameAlbum(album_id, p.Name, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -393,15 +395,15 @@ func api_setAlbumList(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Start Write
-	album_found, err := GetVault().albums.SetAlbumList(album_id, p.List, session.key)
+	album_found, err := core.GetVault().Albums.SetAlbumList(album_id, p.List, session.GetKey())
 
 	if err != nil {
-		if err == ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(ALBUM_MAX_SIZE))
+		if err == core.ErrAlbumMaxSizeReached {
+			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -451,15 +453,15 @@ func api_albumAddMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Start Write
-	album_found, err := GetVault().albums.AddMediaToAlbum(album_id, p.Id, session.key)
+	album_found, err := core.GetVault().Albums.AddMediaToAlbum(album_id, p.Id, session.GetKey())
 
 	if err != nil {
-		if err == ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(ALBUM_MAX_SIZE))
+		if err == core.ErrAlbumMaxSizeReached {
+			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -504,10 +506,10 @@ func api_albumRemoveMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	album_found, err := GetVault().albums.RemoveMediaFromAlbum(album_id, p.Id, session.key)
+	album_found, err := core.GetVault().Albums.RemoveMediaFromAlbum(album_id, p.Id, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
@@ -557,15 +559,15 @@ func api_albumMoveMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Start Write
-	album_found, err := GetVault().albums.MoveMediaToPositionInAlbum(album_id, p.Id, p.Position, session.key)
+	album_found, err := core.GetVault().Albums.MoveMediaToPositionInAlbum(album_id, p.Id, p.Position, session.GetKey())
 
 	if err != nil {
-		if err == ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(ALBUM_MAX_SIZE))
+		if err == core.ErrAlbumMaxSizeReached {
+			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

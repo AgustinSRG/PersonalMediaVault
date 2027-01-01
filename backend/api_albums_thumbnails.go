@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	"github.com/gorilla/mux"
@@ -65,7 +66,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 		mimeType = "image/webp"
 	}
 
-	found, asset_path, asset_lock := GetVault().albums.AcquireThumbnailAsset(asset_id)
+	found, asset_path, asset_lock := core.GetVault().Albums.AcquireThumbnailAsset(asset_id)
 
 	if !found {
 		response.WriteHeader(404)
@@ -74,11 +75,11 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 
 	asset_lock.StartRead() // Start reading the asset
 
-	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, utils.FILE_PERMISSION)
+	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.GetKey(), utils.FILE_PERMISSION)
 
 	if err != nil {
 		asset_lock.EndRead()
-		GetVault().albums.ReleaseThumbnailAsset(asset_id)
+		core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
 		response.WriteHeader(404)
 		return
@@ -112,7 +113,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 		s.Close()
 
 		asset_lock.EndRead()
-		GetVault().albums.ReleaseThumbnailAsset(asset_id)
+		core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
 		response.Header().Set("Content-Range", "bytes */"+fmt.Sprint(s.FileSize()))
 
@@ -127,9 +128,9 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 			s.Close()
 
 			asset_lock.EndRead()
-			GetVault().albums.ReleaseThumbnailAsset(asset_id)
+			core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
-			LogError(err)
+			utils.LogError(err)
 			response.WriteHeader(500)
 			return
 		}
@@ -169,7 +170,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 		s.Close()
 
 		asset_lock.EndRead()
-		GetVault().albums.ReleaseThumbnailAsset(asset_id)
+		core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
 		return
 	}
@@ -184,12 +185,12 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 		c, err := s.Read(buf)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			s.Close()
 
 			asset_lock.EndRead()
-			GetVault().albums.ReleaseThumbnailAsset(asset_id)
+			core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
 			return
 		}
@@ -198,7 +199,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 			s.Close()
 
 			asset_lock.EndRead()
-			GetVault().albums.ReleaseThumbnailAsset(asset_id)
+			core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 			return
 		}
 
@@ -216,7 +217,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 			s.Close()
 
 			asset_lock.EndRead()
-			GetVault().albums.ReleaseThumbnailAsset(asset_id)
+			core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 
 			return
 		}
@@ -225,7 +226,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 	s.Close()
 
 	asset_lock.EndRead()
-	GetVault().albums.ReleaseThumbnailAsset(asset_id)
+	core.GetVault().Albums.ReleaseThumbnailAsset(asset_id)
 }
 
 func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request) {
@@ -264,20 +265,20 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 	part, err := reader.NextPart()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	tempFile := GetTemporalFileName("", false)
+	tempFile := core.GetTemporalFileName("", false)
 
 	// Write to temp file
 
 	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -290,10 +291,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -310,10 +311,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 		_, err = f.Write(buf[:n])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -324,12 +325,12 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Probe uploaded file
 
-	probe_data, err := ProbeMediaFileWithFFProbe(tempFile)
+	probe_data, err := core.ProbeMediaFileWithFFProbe(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 400, "INVALID_THUMBNAIL", "Invalid thumbnail provided")
 		return
@@ -337,12 +338,12 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Generate a thumbnail
 
-	thumbnail, err := GenerateThumbnailFromMedia(tempFile, probe_data)
+	thumbnail, err := core.GenerateThumbnailFromMedia(tempFile, probe_data)
 
-	DeleteTemporalFile(tempFile)
+	core.DeleteTemporalFile(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 400, "INVALID_THUMBNAIL", "Invalid thumbnail provided")
 		return
@@ -355,12 +356,12 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Encrypt the thumbnail
 
-	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.key)
+	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.GetKey())
 
-	DeleteTemporalFile(thumbnail)
+	core.DeleteTemporalFile(thumbnail)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -368,10 +369,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Get an ID for the asset
 
-	thumb_asset, err := GetVault().albums.GetThumbnailAssetId(session.key)
+	thumb_asset, err := core.GetVault().Albums.GetThumbnailAssetId(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(thumb_encrypted_file)
 
@@ -381,7 +382,7 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Save the asset
 
-	success, asset_path, asset_lock := GetVault().albums.AcquireThumbnailAsset(thumb_asset)
+	success, asset_path, asset_lock := core.GetVault().Albums.AcquireThumbnailAsset(thumb_asset)
 
 	if !success {
 		_ = os.Remove(thumb_encrypted_file)
@@ -402,10 +403,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	asset_lock.EndWrite()
 
-	GetVault().albums.ReleaseThumbnailAsset(thumb_asset)
+	core.GetVault().Albums.ReleaseThumbnailAsset(thumb_asset)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(asset_path)
 
@@ -415,10 +416,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Change the thumbnail in the album metadata
 
-	success, old_asset, err := GetVault().albums.SetAlbumThumbnail(album_id, thumb_asset, session.key)
+	success, old_asset, err := core.GetVault().Albums.SetAlbumThumbnail(album_id, thumb_asset, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(asset_path)
 
@@ -435,19 +436,19 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Remove old asset
 	if old_asset != nil {
-		GetVault().assetDeletionManager.DeleteAlbumThumbnailAsset(*old_asset)
+		core.GetVault().AssetDeletionManager.DeleteAlbumThumbnailAsset(*old_asset)
 	}
 
 	// Response
 
 	var result ThumbnailAPIResponse
 
-	result.Url = "/assets/album_thumb/" + fmt.Sprint(thumb_asset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/album_thumb/" + fmt.Sprint(thumb_asset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

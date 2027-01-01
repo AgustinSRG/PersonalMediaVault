@@ -11,6 +11,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -61,10 +62,10 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 	if len(assetData) > 0 {
 		// Encrypt the description file
 
-		desc_encrypted_file, err := EncryptAssetData(assetData, session.key)
+		desc_encrypted_file, err := EncryptAssetData(assetData, session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -72,7 +73,7 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 
 		// Put the description into the media assets
 
-		media := GetVault().media.AcquireMediaResource(media_id)
+		media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 		if media == nil {
 			_ = os.Remove(desc_encrypted_file)
@@ -81,14 +82,14 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 			return
 		}
 
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = os.Remove(desc_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -99,7 +100,7 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 
 			_ = os.Remove(desc_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 			return
@@ -108,14 +109,14 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 		desc_asset := meta.NextAssetID
 		meta.NextAssetID++
 
-		success, asset_path, asset_lock := media.AcquireAsset(desc_asset, ASSET_SINGLE_FILE)
+		success, asset_path, asset_lock := media.AcquireAsset(desc_asset, core.ASSET_SINGLE_FILE)
 
 		if !success {
 			media.CancelWrite()
 
 			_ = os.Remove(desc_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 			return
@@ -132,13 +133,13 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 		media.ReleaseAsset(desc_asset)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			media.CancelWrite()
 
 			_ = os.Remove(desc_encrypted_file)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -148,42 +149,42 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 
 		if meta.HasDescription {
 			// Remove old asset
-			GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.DescriptionAsset, ASSET_SINGLE_FILE)
+			core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.DescriptionAsset, core.ASSET_SINGLE_FILE)
 		}
 
 		meta.HasDescription = true
 		meta.DescriptionAsset = desc_asset
-		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(desc_asset) + "/description.txt" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(desc_asset) + "/description.txt" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 		// Save
-		err = media.EndWrite(meta, session.key, false)
+		err = media.EndWrite(meta, session.GetKey(), false)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 	} else {
 		// Put the description into the media assets
 
-		media := GetVault().media.AcquireMediaResource(media_id)
+		media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 		if media == nil {
 			ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 			return
 		}
 
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -191,7 +192,7 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 
 		if meta == nil {
 			media.CancelWrite()
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 			ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 			return
 		}
@@ -200,24 +201,24 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 
 		if meta.HasDescription {
 			// Remove old asset
-			GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.DescriptionAsset, ASSET_SINGLE_FILE)
+			core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.DescriptionAsset, core.ASSET_SINGLE_FILE)
 		}
 
 		meta.HasDescription = false
 
 		// Save
-		err = media.EndWrite(meta, session.key, false)
+		err = media.EndWrite(meta, session.GetKey(), false)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(media_id)
+			core.GetVault().Media.ReleaseMediaResource(media_id)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 	}
 
 	// Response
@@ -225,7 +226,7 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

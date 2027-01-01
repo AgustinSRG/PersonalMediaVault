@@ -13,24 +13,17 @@ import (
 	"strings"
 	"sync"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
 const MEDIA_TITLE_MAX_LENGTH = 255
 const MEDIA_DESCRIPTION_MAX_LENGTH = 1024
 
-type MediaListAPIItem struct {
-	Id        uint64    `json:"id"`
-	Type      MediaType `json:"type"`
-	Title     string    `json:"title"`
-	Tags      []uint64  `json:"tags"`
-	Thumbnail string    `json:"thumbnail"`
-	Duration  float64   `json:"duration"`
-}
-
 // Gets media minified info (preview)
-func GetMediaMinInfo(media_id uint64, session *ActiveSession, onDeletedItemFound func(uint64)) *MediaListAPIItem {
-	info, deleted := GetVault().media.preview_cache.GetMediaPreview(media_id, session.key)
+func GetMediaMinInfo(media_id uint64, session *core.ActiveSession, onDeletedItemFound func(uint64)) *core.MediaListAPIItem {
+	info, deleted := core.GetVault().Media.GetPreviewCache().GetMediaPreview(media_id, session.GetKey())
 
 	if deleted && onDeletedItemFound != nil {
 		go onDeletedItemFound(media_id)
@@ -41,15 +34,15 @@ func GetMediaMinInfo(media_id uint64, session *ActiveSession, onDeletedItemFound
 
 // Gets media minified info (preview) for a single item in a list
 // Runs in a co-routine
-func GetMediaMinInfoListTask(list []uint64, session *ActiveSession, result []*MediaListAPIItem, index int, wg *sync.WaitGroup, onDeletedItemFound func(uint64)) {
+func GetMediaMinInfoListTask(list []uint64, session *core.ActiveSession, result []*core.MediaListAPIItem, index int, wg *sync.WaitGroup, onDeletedItemFound func(uint64)) {
 	defer wg.Done()
 	result[index] = GetMediaMinInfo(list[index], session, onDeletedItemFound)
 }
 
 // Gets media minified info (preview) for a list
 // Uses co-routines
-func GetMediaMinInfoList(list []uint64, session *ActiveSession, onDeletedItemFound func(uint64)) []*MediaListAPIItem {
-	result := make([]*MediaListAPIItem, len(list))
+func GetMediaMinInfoList(list []uint64, session *core.ActiveSession, onDeletedItemFound func(uint64)) []*core.MediaListAPIItem {
+	result := make([]*core.MediaListAPIItem, len(list))
 
 	if len(list) == 0 {
 		return result
@@ -103,8 +96,8 @@ type MediaAPIMetaTimeSplit struct {
 }
 
 type MediaAPIMetaResponse struct {
-	Id   uint64    `json:"id"`
-	Type MediaType `json:"type"`
+	Id   uint64         `json:"id"`
+	Type core.MediaType `json:"type"`
 
 	Title           string   `json:"title"`
 	Tags            []uint64 `json:"tags"`
@@ -165,19 +158,19 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.ReadMetadata(session.key)
+	meta, err := media.ReadMetadata(session.GetKey())
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -207,7 +200,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	// Thumbnail
 
 	if meta.ThumbnailReady {
-		result.Thumbnail = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ThumbnailAsset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.Thumbnail = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ThumbnailAsset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else {
 		result.Thumbnail = ""
 	}
@@ -218,16 +211,16 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 		result.Ready = true
 		result.Encoded = true
 		result.Task = meta.OriginalTask
-		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.OriginalAsset) + "/original_" + fmt.Sprint(media_id) + "." + meta.OriginalExtension + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.OriginalAsset) + "/original_" + fmt.Sprint(media_id) + "." + meta.OriginalExtension + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else if meta.OriginalReady {
 		result.Ready = true
 		result.Encoded = false
 		result.Task = meta.OriginalTask
 		result.Error = meta.OriginalError
-		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.OriginalAsset) + "/original_" + fmt.Sprint(media_id) + "." + meta.OriginalExtension + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.OriginalAsset) + "/original_" + fmt.Sprint(media_id) + "." + meta.OriginalExtension + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else {
 		result.Ready = false
-		result.ReadyProgress = GetVault().media.GetProgress(media_id)
+		result.ReadyProgress = core.GetVault().Media.GetProgress(media_id)
 		result.Encoded = false
 		result.Task = meta.OriginalTask
 		result.Error = meta.OriginalError
@@ -238,7 +231,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 
 	if meta.PreviewsReady {
 		result.VideoPreviewsInterval = meta.PreviewsInterval
-		result.VideoPreviews = "/assets/p/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.PreviewsAsset) + "/preview_{INDEX}.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.VideoPreviews = "/assets/p/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.PreviewsAsset) + "/preview_{INDEX}.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else {
 		result.VideoPreviewsInterval = 0
 		result.VideoPreviews = ""
@@ -248,7 +241,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 
 	if meta.HasImageNotes {
 		result.HasImageNotes = true
-		result.ImageNotesURL = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ImageNotesAsset) + "/notes.json" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.ImageNotesURL = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.ImageNotesAsset) + "/notes.json" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else {
 		result.HasImageNotes = false
 		result.ImageNotesURL = ""
@@ -257,7 +250,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	// Description
 
 	if meta.HasDescription {
-		result.DescriptionURL = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.DescriptionAsset) + "/description.txt" + "?fp=" + GetVault().credentials.GetFingerprint()
+		result.DescriptionURL = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.DescriptionAsset) + "/description.txt" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 	} else {
 		result.DescriptionURL = ""
 	}
@@ -277,7 +270,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 
 			if meta.Resolutions[i].Ready {
 				r.Ready = true
-				r.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Resolutions[i].Asset) + "/video." + meta.Resolutions[i].Extension + "?fp=" + GetVault().credentials.GetFingerprint()
+				r.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Resolutions[i].Asset) + "/video." + meta.Resolutions[i].Extension + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 			} else {
 				r.Ready = false
 				r.Url = ""
@@ -318,7 +311,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 			s.Id = meta.Subtitles[i].Id
 			s.Name = meta.Subtitles[i].Name
 
-			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Subtitles[i].Asset) + "/subrip.srt" + "?fp=" + GetVault().credentials.GetFingerprint()
+			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Subtitles[i].Asset) + "/subrip.srt" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 			subtitles[i] = s
 		}
@@ -341,7 +334,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 			s.Id = meta.AudioTracks[i].Id
 			s.Name = meta.AudioTracks[i].Name
 
-			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.AudioTracks[i].Asset) + "/audio.mp3" + "?fp=" + GetVault().credentials.GetFingerprint()
+			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.AudioTracks[i].Asset) + "/audio.mp3" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 			audios[i] = s
 		}
@@ -367,7 +360,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 
 			s.Size = meta.Attachments[i].Size
 
-			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Attachments[i].Asset) + "/" + url.PathEscape(meta.Attachments[i].Name) + "?fp=" + GetVault().credentials.GetFingerprint()
+			s.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Attachments[i].Asset) + "/" + url.PathEscape(meta.Attachments[i].Name) + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 			attachments[i] = s
 		}
@@ -412,7 +405,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -450,26 +443,26 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.ReadMetadata(session.key)
+	meta, err := media.ReadMetadata(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -477,9 +470,9 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	metaSize, err := media.GetMetadataSize()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -493,7 +486,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if meta.OriginalReady {
 		result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 			Id:   meta.OriginalAsset,
-			Type: ASSET_SINGLE_FILE,
+			Type: core.ASSET_SINGLE_FILE,
 			Name: "ORIGINAL",
 			Size: 0,
 		})
@@ -502,7 +495,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if meta.ThumbnailReady {
 		result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 			Id:   meta.ThumbnailAsset,
-			Type: ASSET_SINGLE_FILE,
+			Type: core.ASSET_SINGLE_FILE,
 			Name: "THUMBNAIL",
 			Size: 0,
 		})
@@ -511,7 +504,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if meta.PreviewsReady {
 		result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 			Id:   meta.PreviewsAsset,
-			Type: ASSET_MULTI_FILE,
+			Type: core.ASSET_MULTI_FILE,
 			Name: "VIDEO_PREVIEWS",
 			Size: 0,
 		})
@@ -521,7 +514,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		for i := 0; i < len(meta.Resolutions); i++ {
 			result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 				Id:   meta.Resolutions[i].Asset,
-				Type: ASSET_SINGLE_FILE,
+				Type: core.ASSET_SINGLE_FILE,
 				Name: fmt.Sprintf("RESIZED_%vx%v:%v", meta.Resolutions[i].Width, meta.Resolutions[i].Height, meta.Resolutions[i].Fps),
 				Size: 0,
 			})
@@ -532,7 +525,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		for i := 0; i < len(meta.Subtitles); i++ {
 			result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 				Id:   meta.Subtitles[i].Asset,
-				Type: ASSET_SINGLE_FILE,
+				Type: core.ASSET_SINGLE_FILE,
 				Name: fmt.Sprintf("SUBTITLES_%v", strings.ToUpper(meta.Subtitles[i].Id)),
 				Size: 0,
 			})
@@ -543,7 +536,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		for i := 0; i < len(meta.AudioTracks); i++ {
 			result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 				Id:   meta.AudioTracks[i].Asset,
-				Type: ASSET_SINGLE_FILE,
+				Type: core.ASSET_SINGLE_FILE,
 				Name: fmt.Sprintf("AUDIO_TRACK_%v", strings.ToUpper(meta.AudioTracks[i].Id)),
 				Size: 0,
 			})
@@ -554,7 +547,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		for i := 0; i < len(meta.Attachments); i++ {
 			result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 				Id:   meta.Attachments[i].Asset,
-				Type: ASSET_SINGLE_FILE,
+				Type: core.ASSET_SINGLE_FILE,
 				Name: fmt.Sprintf("ATTACHMENT: %v", strings.ToUpper(meta.Attachments[i].Name)),
 				Size: 0,
 			})
@@ -564,7 +557,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if meta.HasImageNotes {
 		result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 			Id:   meta.ImageNotesAsset,
-			Type: ASSET_SINGLE_FILE,
+			Type: core.ASSET_SINGLE_FILE,
 			Name: "IMG_NOTES",
 			Size: 0,
 		})
@@ -573,7 +566,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if meta.HasDescription {
 		result.AssetSize = append(result.AssetSize, AssetSizeAPIResponse{
 			Id:   meta.DescriptionAsset,
-			Type: ASSET_SINGLE_FILE,
+			Type: core.ASSET_SINGLE_FILE,
 			Name: "DESCRIPTION",
 			Size: 0,
 		})
@@ -600,14 +593,14 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 		result.AssetSize[i].Size = stats.Size()
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Response
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -637,19 +630,19 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.ReadMetadata(session.key)
+	meta, err := media.ReadMetadata(session.GetKey())
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -660,7 +653,7 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if meta.Type != MediaTypeVideo {
+	if meta.Type != core.MediaTypeVideo {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media is not a video")
 		return
 	}
@@ -693,14 +686,14 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 
 	var result MediaPreviewAPIResponse
 
-	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(previewAsset) + "/preview_" + fmt.Sprint(media_id) + "." + previewExtension + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(previewAsset) + "/preview_" + fmt.Sprint(media_id) + "." + previewExtension + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 	// Response
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -726,10 +719,10 @@ func api_getMediaAlbums(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	albumsData, err := GetVault().albums.readData(session.key)
+	albumsData, err := core.GetVault().Albums.ReadData(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -750,7 +743,7 @@ func api_getMediaAlbums(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(albums)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -800,19 +793,19 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -820,29 +813,29 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
 	meta.Title = p.Title
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Clear cache
 
-	GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+	core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 	response.WriteHeader(200)
 }
@@ -884,19 +877,19 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -904,7 +897,7 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -917,18 +910,18 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 		meta.IsAnimation = *p.IsAnimation
 	}
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -970,19 +963,19 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -990,15 +983,15 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	timeSplits := make([]MediaSplit, 0)
+	timeSplits := make([]core.MediaSplit, 0)
 
 	for i := 0; i < len(p) && i < 1024; i++ {
-		timeSplits = append(timeSplits, MediaSplit{
+		timeSplits = append(timeSplits, core.MediaSplit{
 			Time: p[i].Time,
 			Name: LimitStringSize(p[i].Name, 80),
 		})
@@ -1006,18 +999,18 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 
 	meta.Splits = timeSplits
 
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -1044,19 +1037,19 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1064,7 +1057,7 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -1076,35 +1069,35 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 	if meta.OriginalReady && !meta.OriginalEncoded {
 		// Check task
 
-		task_info := GetVault().tasks.GetTaskInfo(meta.OriginalTask)
+		task_info := core.GetVault().Tasks.GetTaskInfo(meta.OriginalTask)
 
 		if task_info == nil {
 			// Task crashed or was never spawned, make a new one
 
-			meta.OriginalTask = GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_ORIGINAL, nil, false)
+			meta.OriginalTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_ORIGINAL, nil, false)
 		}
 	} else if meta.OriginalReady && meta.OriginalEncoded {
 		meta.OriginalEncoded = false
-		meta.OriginalTask = GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_ORIGINAL, nil, false)
+		meta.OriginalTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_ORIGINAL, nil, false)
 	}
 
 	// Check previews
 
-	if meta.Type == MediaTypeVideo && !meta.PreviewsReady {
+	if meta.Type == core.MediaTypeVideo && !meta.PreviewsReady {
 		// Check task
 
-		task_info := GetVault().tasks.GetTaskInfo(meta.PreviewsTask)
+		task_info := core.GetVault().Tasks.GetTaskInfo(meta.PreviewsTask)
 
 		if task_info == nil {
 			// Task crashed or was never spawned, make a new one
 
-			meta.PreviewsTask = GetVault().tasks.AddTask(session, media_id, TASK_IMAGE_PREVIEWS, nil, false)
+			meta.PreviewsTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_IMAGE_PREVIEWS, nil, false)
 		}
-	} else if meta.Type == MediaTypeVideo && meta.PreviewsReady {
-		GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.PreviewsAsset, ASSET_MULTI_FILE)
+	} else if meta.Type == core.MediaTypeVideo && meta.PreviewsReady {
+		core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.PreviewsAsset, core.ASSET_MULTI_FILE)
 
 		meta.PreviewsReady = false
-		meta.PreviewsTask = GetVault().tasks.AddTask(session, media_id, TASK_IMAGE_PREVIEWS, nil, false)
+		meta.PreviewsTask = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_IMAGE_PREVIEWS, nil, false)
 	}
 
 	// Check resolutions
@@ -1112,12 +1105,12 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 	if meta.Resolutions != nil {
 		for i := 0; i < len(meta.Resolutions); i++ {
 			if !meta.Resolutions[i].Ready {
-				task_info := GetVault().tasks.GetTaskInfo(meta.Resolutions[i].TaskId)
+				task_info := core.GetVault().Tasks.GetTaskInfo(meta.Resolutions[i].TaskId)
 
 				if task_info == nil {
 					// Task crashed or was never spawned, make a new one
 
-					meta.Resolutions[i].TaskId = GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_RESOLUTION, &UserConfigResolution{
+					meta.Resolutions[i].TaskId = core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_RESOLUTION, &core.UserConfigResolution{
 						Width:  meta.Resolutions[i].Width,
 						Height: meta.Resolutions[i].Height,
 						Fps:    meta.Resolutions[i].Fps,
@@ -1127,18 +1120,18 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 		}
 	}
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -1190,19 +1183,19 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1210,36 +1203,36 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	if meta.Type != MediaTypeVideo && meta.Type != MediaTypeImage {
+	if meta.Type != core.MediaTypeVideo && meta.Type != core.MediaTypeImage {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos and images.")
 		return
 	}
 
-	if meta.Type == MediaTypeImage {
+	if meta.Type == core.MediaTypeImage {
 		p.Fps = 1
 	}
 
 	if meta.Resolutions == nil {
-		meta.Resolutions = make([]MediaResolution, 0)
+		meta.Resolutions = make([]core.MediaResolution, 0)
 	}
 
 	if meta.FindResolution(p.Width, p.Height, p.Fps) != -1 {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 400, "DUPLICATED_RESOLUTION", "Duplicated resolution.")
 		return
 	}
 
 	// Spawn task
 
-	task_id := GetVault().tasks.AddTask(session, media_id, TASK_ENCODE_RESOLUTION, &UserConfigResolution{
+	task_id := core.GetVault().Tasks.AddTask(session, media_id, core.TASK_ENCODE_RESOLUTION, &core.UserConfigResolution{
 		Width:  p.Width,
 		Height: p.Height,
 		Fps:    p.Fps,
@@ -1247,7 +1240,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 
 	// Save resolution
 
-	resolution := MediaResolution{
+	resolution := core.MediaResolution{
 		Width:     p.Width,
 		Height:    p.Height,
 		Fps:       p.Fps,
@@ -1259,18 +1252,18 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 
 	meta.Resolutions = append(meta.Resolutions, resolution)
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	var result MediaAPIMetaResolution
 
@@ -1286,7 +1279,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1327,19 +1320,19 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1347,13 +1340,13 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
 	if meta.Resolutions == nil {
-		meta.Resolutions = make([]MediaResolution, 0)
+		meta.Resolutions = make([]core.MediaResolution, 0)
 	}
 
 	res_index := meta.FindResolution(p.Width, p.Height, p.Fps)
@@ -1363,28 +1356,28 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 
 		if r.Ready {
 			// Remove asset
-			GetVault().assetDeletionManager.DeleteMediaAsset(media.id, r.Asset, ASSET_SINGLE_FILE)
+			core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, r.Asset, core.ASSET_SINGLE_FILE)
 		} else {
 			// Kill Task
-			GetVault().tasks.KillTask(r.TaskId)
+			core.GetVault().Tasks.KillTask(r.TaskId)
 		}
 
 		// Remove resolution from metadata
 		meta.RemoveResolution(res_index)
 	}
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }
@@ -1415,26 +1408,26 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.ReadMetadata(session.key)
+	meta, err := media.ReadMetadata(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -1444,12 +1437,12 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 	if meta.Tags != nil {
 		for i := 0; i < len(meta.Tags); i++ {
-			err, _ = GetVault().tags.UnTagMedia(media_id, meta.Tags[i], session.key)
+			err, _ = core.GetVault().Tags.UnTagMedia(media_id, meta.Tags[i], session.GetKey())
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
-				GetVault().media.ReleaseMediaResource(media_id)
+				core.GetVault().Media.ReleaseMediaResource(media_id)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
@@ -1458,36 +1451,36 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Remove from main index
-	main_index, err := GetVault().index.StartWrite()
+	main_index, err := core.GetVault().Index.StartWrite()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	_, _, err = main_index.file.RemoveValue(media_id)
+	_, _, err = main_index.File.RemoveValue(media_id)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().index.CancelWrite(main_index)
+		core.GetVault().Index.CancelWrite(main_index)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().index.EndWrite(main_index)
+	err = core.GetVault().Index.EndWrite(main_index)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1495,12 +1488,12 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from albums
 
-	err = GetVault().albums.OnMediaDelete(media_id, session.key)
+	err = core.GetVault().Albums.OnMediaDelete(media_id, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1508,15 +1501,15 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from home page
 
-	err = GetVault().homePage.OnElementDelete(session.key, HomePageElement{
-		ElementType: HOME_PAGE_ELEMENT_TYPE_MEDIA,
+	err = core.GetVault().HomePage.OnElementDelete(session.GetKey(), core.HomePageElement{
+		ElementType: core.HOME_PAGE_ELEMENT_TYPE_MEDIA,
 		Id:          media_id,
 	})
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -1524,23 +1517,23 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from semantic search index
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
-	if semanticSearch != nil && semanticSearch.GetStatus().available {
-		semanticSearch.RequestMediaIndexRemoval(media_id, session.key, true)
+	if semanticSearch != nil && semanticSearch.GetStatus().Available {
+		semanticSearch.RequestMediaIndexRemoval(media_id, session.GetKey(), true)
 	}
 
 	// Delete
 	media.Delete()
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Clear cache
 
-	GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+	core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 	// Kill any task pending for that media
-	GetVault().tasks.KillTaskByMedia(media_id)
+	core.GetVault().Tasks.KillTaskByMedia(media_id)
 
 	response.WriteHeader(200)
 }

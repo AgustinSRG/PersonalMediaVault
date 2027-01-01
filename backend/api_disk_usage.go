@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	du "github.com/AgustinSRG/go-disk-usage"
 )
 
@@ -31,7 +33,7 @@ func api_getDiskUsage(response http.ResponseWriter, request *http.Request) {
 		Total:     0,
 	}
 
-	usage := du.NewDiskUsage(GetVault().path)
+	usage := du.NewDiskUsage(core.GetVault().Path)
 
 	if usage != nil {
 		result.Usage = usage.Usage() * 100
@@ -43,7 +45,7 @@ func api_getDiskUsage(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

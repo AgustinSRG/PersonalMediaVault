@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"io"
 	"math"
-	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -29,10 +28,10 @@ const (
 // Finds session from request headers
 // request - HTTP request
 // Returns the reference to the session, or nil if unauthorized
-func GetSessionFromRequest(request *http.Request) *ActiveSession {
+func GetSessionFromRequest(request *http.Request) *core.ActiveSession {
 	sessionToken := request.Header.Get("x-session-token")
 
-	return GetVault().sessions.FindSession(sessionToken)
+	return core.GetVault().Sessions.FindSession(sessionToken)
 }
 
 // Finds session from request headers
@@ -40,20 +39,20 @@ func GetSessionFromRequest(request *http.Request) *ActiveSession {
 // Use only for GET requests, to avoid CSRF
 // request - HTTP request
 // Returns the reference to the session, or nil if unauthorized
-func GetSessionFromRequestCookie(request *http.Request) *ActiveSession {
+func GetSessionFromRequestCookie(request *http.Request) *core.ActiveSession {
 	sessionToken := request.Header.Get("x-session-token")
 
 	if sessionToken != "" {
-		return GetVault().sessions.FindSession(sessionToken)
+		return core.GetVault().Sessions.FindSession(sessionToken)
 	}
 
 	sessionToken = request.URL.Query().Get("session_token")
 
 	if sessionToken != "" {
-		return GetVault().sessions.FindSession(sessionToken)
+		return core.GetVault().Sessions.FindSession(sessionToken)
 	}
 
-	sessionCookieName := "st-" + GetVault().credentials.GetFingerprint()
+	sessionCookieName := "st-" + core.GetVault().Credentials.GetFingerprint()
 
 	cookie, err := request.Cookie(sessionCookieName)
 
@@ -61,7 +60,7 @@ func GetSessionFromRequestCookie(request *http.Request) *ActiveSession {
 		return nil
 	}
 
-	return GetVault().sessions.FindSession(cookie.Value)
+	return core.GetVault().Sessions.FindSession(cookie.Value)
 }
 
 // Parses range header from request
@@ -153,7 +152,7 @@ func ReturnAPIError(response http.ResponseWriter, status int, code string, messa
 	jsonRes, err := json.Marshal(m)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		response.Header().Set("Cache-Control", "no-cache")
 		response.WriteHeader(500)
 		return
@@ -165,24 +164,6 @@ func ReturnAPIError(response http.ResponseWriter, status int, code string, messa
 	response.Write(jsonRes) //nolint:errcheck
 }
 
-// Gets client IP address
-// request - HTTP request
-func GetClientIP(request *http.Request) string {
-	ip, _, _ := net.SplitHostPort(request.RemoteAddr)
-
-	if os.Getenv("USING_PROXY") == "YES" {
-		forwardedFor := request.Header.Get("X-Forwarded-For")
-
-		if forwardedFor != "" {
-			return forwardedFor
-		} else {
-			return ip
-		}
-	} else {
-		return ip
-	}
-}
-
 // Encrypts original asset file (when uploaded)
 // mid - Media ID
 // file - Unencrypted file path
@@ -192,7 +173,7 @@ func GetClientIP(request *http.Request) string {
 // Returns a temporal file with the encrypted contents
 // This method also sets the progress in the media assets manager
 func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_original bool, second_phase bool) (string, error) {
-	encrypted_file := GetTemporalFileName("pma", true)
+	encrypted_file := core.GetTemporalFileName("pma", true)
 
 	f, err := os.OpenFile(file, os.O_RDONLY, utils.FILE_PERMISSION)
 
@@ -245,7 +226,7 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 
 			_ = os.Remove(encrypted_file)
 
-			GetVault().media.EndProgress(mid)
+			core.GetVault().Media.EndProgress(mid)
 
 			return "", err
 		}
@@ -261,12 +242,12 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 		err = ws.Write(buf[:c])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = ws.Close()
 			_ = f.Close()
 
-			GetVault().media.EndProgress(mid)
+			core.GetVault().Media.EndProgress(mid)
 
 			_ = os.Remove(encrypted_file)
 
@@ -284,14 +265,14 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 				p += 50
 			}
 		}
-		GetVault().media.SetProgress(mid, p)
+		core.GetVault().Media.SetProgress(mid, p)
 	}
 
 	_ = ws.Close()
 	_ = f.Close()
 
 	if !preserve_original || second_phase {
-		GetVault().media.EndProgress(mid)
+		core.GetVault().Media.EndProgress(mid)
 	}
 
 	return encrypted_file, nil
@@ -302,7 +283,7 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 // key - Encryption key
 // Returns a temporal file with the encrypted contents
 func EncryptAssetFile(file string, key []byte) (string, error) {
-	encrypted_file := GetTemporalFileName("pma", true)
+	encrypted_file := core.GetTemporalFileName("pma", true)
 
 	f, err := os.OpenFile(file, os.O_RDONLY, utils.FILE_PERMISSION)
 
@@ -363,7 +344,7 @@ func EncryptAssetFile(file string, key []byte) (string, error) {
 		err = ws.Write(buf[:c])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = ws.Close()
 			_ = f.Close()
@@ -381,7 +362,7 @@ func EncryptAssetFile(file string, key []byte) (string, error) {
 }
 
 func EncryptAssetData(data []byte, key []byte) (string, error) {
-	encrypted_file := GetTemporalFileName("pma", true)
+	encrypted_file := core.GetTemporalFileName("pma", true)
 
 	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, utils.FILE_PERMISSION)
 
@@ -403,7 +384,7 @@ func EncryptAssetData(data []byte, key []byte) (string, error) {
 	err = ws.Write(data)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = ws.Close()
 
@@ -433,11 +414,11 @@ func LimitStringSize(str string, size int) string {
 // session - The session
 // onlyTfa - True in case only two factor authentication confirmation is needed
 // Returns true only in case of success. It this function returns false, the API handler must return
-func HandleAuthConfirmation(response http.ResponseWriter, request *http.Request, session *ActiveSession, onlyTfa bool) bool {
+func HandleAuthConfirmation(response http.ResponseWriter, request *http.Request, session *core.ActiveSession, onlyTfa bool) bool {
 	password := request.Header.Get("x-auth-confirmation-pw")
 	tfaCode := request.Header.Get("x-auth-confirmation-tfa")
 
-	success, cooldown, requiredMethod := session.CheckAuthConfirmation(password, tfaCode, onlyTfa)
+	success, cooldown, requiredMethod := session.CheckAuthConfirmation(core.GetVault(), password, tfaCode, onlyTfa)
 
 	if success {
 		return true

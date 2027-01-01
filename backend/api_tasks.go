@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"strconv"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
@@ -18,12 +20,12 @@ func api_getTasks(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	allTasks := GetVault().tasks.GetAllTasks()
+	allTasks := core.GetVault().Tasks.GetAllTasks()
 
 	jsonResult, err := json.Marshal(allTasks)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -49,7 +51,7 @@ func api_getTask(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	taskInfo := GetVault().tasks.GetTaskInfo(task_id)
+	taskInfo := core.GetVault().Tasks.GetTaskInfo(task_id)
 
 	if taskInfo == nil {
 		ReturnAPIError(response, 404, "TASK_NOT_FOUND", "Task not found.")
@@ -59,7 +61,7 @@ func api_getTask(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(taskInfo)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Tasks_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -24,7 +26,7 @@ func Tasks_API_Test(server *httptest.Server, session string, t *testing.T) {
 			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
-		taskList := make([]*TaskListInfoEntry, 0)
+		taskList := make([]*core.TaskListInfoEntry, 0)
 
 		err = json.Unmarshal(bodyResponseBytes, &taskList)
 

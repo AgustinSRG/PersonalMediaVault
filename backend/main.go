@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strconv"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	child_process_manager "github.com/AgustinSRG/go-child-process-manager"
 )
 
@@ -52,14 +54,6 @@ type BackendOptions struct {
 
 const DEFAULT_PREVIEWS_CACHE_SIZE = 1024
 
-var (
-	GLOBAL_VAULT *Vault = nil
-)
-
-func GetVault() *Vault {
-	return GLOBAL_VAULT
-}
-
 // Program entry point
 func main() {
 	// Read arguments
@@ -96,7 +90,7 @@ func main() {
 	if options.ffmpegVideoCodec == "" {
 		options.ffmpegVideoCodec = os.Getenv("H264_CODEC")
 		if options.ffmpegVideoCodec == "" {
-			options.ffmpegVideoCodec = FFMPEG_DEFAULT_CODEC
+			options.ffmpegVideoCodec = core.FFMPEG_DEFAULT_CODEC
 		}
 	}
 
@@ -104,7 +98,7 @@ func main() {
 		userCacheDir, err := os.UserCacheDir()
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 			os.Exit(1)
 		}
 
@@ -165,7 +159,7 @@ func main() {
 			options.tempPath = path.Join(options.vaultPath, "temp")
 			i++
 		case "--fix-consistency":
-			LogWarning("The '--fix-consistency' option is deprecated. Please use '--remove-trash' instead.")
+			utils.LogWarning("The '--fix-consistency' option is deprecated. Please use '--remove-trash' instead.")
 		case "--check-trash":
 			options.handleTrash = true
 		case "--remove-trash":
@@ -204,20 +198,20 @@ func main() {
 		}
 	}
 
-	SetTempFilesPath(options.tempPath) // Set temporal files path
+	core.SetTempFilesPath(options.tempPath) // Set temporal files path
 
 	if options.initialize {
-		InitializeCredentialsPath(options.vaultPath)
+		core.InitializeCredentialsPath(options.vaultPath)
 	}
 
 	if options.clean {
-		LogInfo("Cleaning vault temporal files...")
-		ClearTemporalFilesPath()
+		utils.LogInfo("Cleaning vault temporal files...")
+		core.ClearTemporalFilesPath()
 	}
 
 	if options.handleTrash {
-		LogInfo("Handling trash files...")
-		FindAndHandleTrashFiles(options.vaultPath, options.removeTrash)
+		utils.LogInfo("Handling trash files...")
+		core.FindAndHandleTrashFiles(options.vaultPath, options.removeTrash)
 	}
 
 	if options.daemon {
@@ -238,14 +232,14 @@ func main() {
 			os.Exit(1)
 		}
 
-		SetFFMPEGBinaries(options.ffmpegPath, options.ffprobePath, options.ffmpegVideoCodec) // Set FFMPEG paths and codecs
+		core.SetFFMPEGBinaries(options.ffmpegPath, options.ffprobePath, options.ffmpegVideoCodec) // Set FFMPEG paths and codecs
 
-		SetDebugLogEnabled(options.debug)         // Log debug mode
-		SetRequestLogEnabled(options.logRequests) // Log requests
+		utils.SetDebugLogEnabled(options.debug)         // Log debug mode
+		utils.SetRequestLogEnabled(options.logRequests) // Log requests
 
 		// Create and initialize vault
 
-		vault := Vault{}
+		vault := core.Vault{}
 		err = vault.Initialize(options.vaultPath, options.previewsCacheSize)
 
 		if err != nil {
@@ -260,28 +254,28 @@ func main() {
 			os.Exit(1)
 		}
 
-		LogInfo("Loaded vault: " + absolutePath)
+		utils.LogInfo("Loaded vault: " + absolutePath)
 
-		GLOBAL_VAULT = &vault
+		core.SetVault(&vault)
 
-		options.unencryptedTempPath = path.Join(options.unencryptedTempPath, vault.credentials.GetFingerprint())
+		options.unencryptedTempPath = path.Join(options.unencryptedTempPath, vault.Credentials.GetFingerprint())
 
-		SetUnencryptedTempFilesPath(options.unencryptedTempPath)
+		core.SetUnencryptedTempFilesPath(options.unencryptedTempPath)
 
 		if options.clean {
-			LogInfo("Cleaning unencrypted temporal files...")
-			ClearUnencryptedTempFilesPath()
+			utils.LogInfo("Cleaning unencrypted temporal files...")
+			core.ClearUnencryptedTempFilesPath()
 		}
 
 		if options.recover {
-			LogInfo("Recovering assets...")
-			RecoverVaultAssets(&vault)
+			utils.LogInfo("Recovering assets...")
+			core.RecoverVaultAssets(&vault)
 		}
 
 		// Create and run HTTP server
 		RunHTTPServer(options.port, options.bindAddr, false)
 	} else if options.clean || options.recover {
-		vault := Vault{}
+		vault := core.Vault{}
 		err := vault.Initialize(options.vaultPath, options.previewsCacheSize)
 
 		if err != nil {
@@ -289,18 +283,18 @@ func main() {
 			os.Exit(1)
 		}
 
-		options.unencryptedTempPath = path.Join(options.unencryptedTempPath, vault.credentials.GetFingerprint())
+		options.unencryptedTempPath = path.Join(options.unencryptedTempPath, vault.Credentials.GetFingerprint())
 
-		SetUnencryptedTempFilesPath(options.unencryptedTempPath)
+		core.SetUnencryptedTempFilesPath(options.unencryptedTempPath)
 
 		if options.clean {
-			LogInfo("Cleaning unencrypted temporal files...")
-			ClearUnencryptedTempFilesPath()
+			utils.LogInfo("Cleaning unencrypted temporal files...")
+			core.ClearUnencryptedTempFilesPath()
 		}
 
 		if options.recover {
-			LogInfo("Recovering assets...")
-			RecoverVaultAssets(&vault)
+			utils.LogInfo("Recovering assets...")
+			core.RecoverVaultAssets(&vault)
 		}
 
 		return

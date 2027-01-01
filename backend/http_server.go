@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"time"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	handlers "github.com/AgustinSRG/gorilla-handlers"
 	"github.com/gorilla/mux"
 )
@@ -44,7 +46,7 @@ func loggingMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(&lrw, r)
 
 		// Log request
-		LogRequest(r, lrw.statusCode, time.Since(startTime))
+		utils.LogRequest(r, lrw.statusCode, time.Since(startTime))
 	})
 }
 
@@ -117,7 +119,7 @@ func RunHTTPServer(port string, bindAddr string, isTest bool) *mux.Router {
 	router.Use(loggingMiddleware)
 
 	if CORS_INSECURE_MODE_ENABLED {
-		LogWarning("CORS insecure mode enabled. Use this only for development")
+		utils.LogWarning("CORS insecure mode enabled. Use this only for development")
 		router.Use(corsMiddleware)
 	}
 
@@ -333,16 +335,16 @@ func runHTTPSecureServer(portOption string, bindAddr string, certFile string, ke
 	_, err := tls.LoadX509KeyPair(certFile, keyFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		os.Exit(6)
 	}
 
 	// Listen
-	LogInfo("[SSL] Listening on " + bind_addr + ":" + strconv.Itoa(ssl_port))
+	utils.LogInfo("[SSL] Listening on " + bind_addr + ":" + strconv.Itoa(ssl_port))
 	errSSL := http.ListenAndServeTLS(bind_addr+":"+strconv.Itoa(ssl_port), certFile, keyFile, router)
 
 	if errSSL != nil {
-		LogError(errSSL)
+		utils.LogError(errSSL)
 		os.Exit(5)
 	}
 }
@@ -366,11 +368,11 @@ func runHTTPServer(portOption string, bindAddr string, router *mux.Router) {
 	}
 
 	// Listen
-	LogInfo("[HTTP] Listening on " + bind_addr + ":" + strconv.Itoa(tcp_port))
+	utils.LogInfo("[HTTP] Listening on " + bind_addr + ":" + strconv.Itoa(tcp_port))
 	errHTTP := http.ListenAndServe(bind_addr+":"+strconv.Itoa(tcp_port), router)
 
 	if errHTTP != nil {
-		LogError(errHTTP)
+		utils.LogError(errHTTP)
 		os.Exit(5)
 	}
 }
@@ -379,7 +381,7 @@ func runHTTPServer(portOption string, bindAddr string, router *mux.Router) {
 // response - HTTP response handler
 // request - HTTP request handler
 func handleFavicon(response http.ResponseWriter, request *http.Request) {
-	file := filepath.Join(GetVault().path, "favicon.ico")
+	file := filepath.Join(core.GetVault().Path, "favicon.ico")
 
 	if _, err := os.Stat(file); err == nil {
 		http.ServeFile(response, request, file)
@@ -394,7 +396,7 @@ func handleFavicon(response http.ResponseWriter, request *http.Request) {
 	} else {
 		response.WriteHeader(500)
 		response.Write([]byte("Internal server error. Check logs for details.")) //nolint:errcheck
-		LogError(err)
+		utils.LogError(err)
 	}
 }
 
@@ -430,7 +432,7 @@ func handleImageFile(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	file := filepath.Join(GetVault().path, "img", "icons", fileName)
+	file := filepath.Join(core.GetVault().Path, "img", "icons", fileName)
 
 	if _, err := os.Stat(file); err == nil {
 		http.ServeFile(response, request, file)
@@ -445,6 +447,6 @@ func handleImageFile(response http.ResponseWriter, request *http.Request) {
 	} else {
 		response.WriteHeader(500)
 		response.Write([]byte("Internal server error. Check logs for details.")) //nolint:errcheck
-		LogError(err)
+		utils.LogError(err)
 	}
 }

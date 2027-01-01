@@ -5,6 +5,9 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type AccountContextAPIResponse struct {
@@ -38,10 +41,10 @@ func api_getAccountContext(response http.ResponseWriter, request *http.Request) 
 
 	user, root, write := session.GetContextDetails()
 
-	config, err := GetVault().config.Read(session.key)
+	config, err := core.GetVault().Config.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -57,12 +60,12 @@ func api_getAccountContext(response http.ResponseWriter, request *http.Request) 
 	result.Logo = config.CustomLogo
 	result.Style = config.CustomCSS
 	result.Version = BACKEND_VERSION
-	result.SemanticSearchEnabled = GetVault().semanticSearch != nil
+	result.SemanticSearchEnabled = core.GetVault().SemanticSearch != nil
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -79,7 +82,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
@@ -109,7 +112,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check password
-	valid, _ := GetVault().credentials.CheckPassword(session.GetUser(), p.Password)
+	valid, _ := core.GetVault().Credentials.CheckPassword(session.GetUser(), p.Password)
 
 	if !valid {
 		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
@@ -117,7 +120,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check username
-	exists := GetVault().credentials.CheckUserExists(p.Username)
+	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if exists {
 		ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
@@ -127,26 +130,26 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	// Change username
 	user := session.GetUser()
 
-	err = GetVault().credentials.ChangeUsername(user, p.Username)
+	err = core.GetVault().Credentials.ChangeUsername(user, p.Username)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().sessions.ChangeUsername(user, p.Username)
-	GetVault().invites.ChangeUsername(user, p.Username)
+	core.GetVault().Sessions.ChangeUsername(user, p.Username)
+	core.GetVault().Invites.ChangeUsername(user, p.Username)
 
 	response.WriteHeader(200)
 }
@@ -191,7 +194,7 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 	// Check password
 	user := session.GetUser()
 
-	valid, _ := GetVault().credentials.CheckPassword(user, p.OldPassword)
+	valid, _ := core.GetVault().Credentials.CheckPassword(user, p.OldPassword)
 
 	if !valid {
 		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
@@ -199,19 +202,19 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Change password
-	err = GetVault().credentials.ChangePassword(user, p.OldPassword, p.Password)
+	err = core.GetVault().Credentials.ChangePassword(user, p.OldPassword, p.Password)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

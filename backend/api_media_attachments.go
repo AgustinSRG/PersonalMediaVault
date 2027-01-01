@@ -15,6 +15,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -61,7 +62,7 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 	part, err := reader.NextPart()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -79,14 +80,14 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 
 	ext := utils.GetExtensionFromFileName(fileName)
 
-	tempFile := GetTemporalFileName(ext, false)
+	tempFile := core.GetTemporalFileName(ext, false)
 
 	// Write to temp file
 
 	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -100,10 +101,10 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -122,10 +123,10 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 		_, err = f.Write(buf[:n])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -136,12 +137,12 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 
 	// Encrypt the attachment file
 
-	attachment_encrypted_file, err := EncryptAssetFile(tempFile, session.key)
+	attachment_encrypted_file, err := EncryptAssetFile(tempFile, session.GetKey())
 
-	DeleteTemporalFile(tempFile)
+	core.DeleteTemporalFile(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -149,7 +150,7 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 
 	// Put the audio into the media assets
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		_ = os.Remove(attachment_encrypted_file)
@@ -157,14 +158,14 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(attachment_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -175,7 +176,7 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 
 		_ = os.Remove(attachment_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -184,14 +185,14 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 	attachment_asset := meta.NextAssetID
 	meta.NextAssetID++
 
-	success, asset_path, asset_lock := media.AcquireAsset(attachment_asset, ASSET_SINGLE_FILE)
+	success, asset_path, asset_lock := media.AcquireAsset(attachment_asset, core.ASSET_SINGLE_FILE)
 
 	if !success {
 		media.CancelWrite()
 
 		_ = os.Remove(attachment_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -208,13 +209,13 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 	media.ReleaseAsset(attachment_asset)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		media.CancelWrite()
 
 		_ = os.Remove(attachment_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -224,32 +225,32 @@ func api_addMediaAttachment(response http.ResponseWriter, request *http.Request)
 	meta.AddAttachment(fileName, attachment_asset, size)
 
 	// Save
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	var result AttachmentAPIResponse
 
 	result.Id = attachment_asset
 	result.Name = fileName
 	result.Size = size
-	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(attachment_asset) + "/" + url.PathEscape(fileName) + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(attachment_asset) + "/" + url.PathEscape(fileName) + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 	// Response
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -300,19 +301,19 @@ func api_updateMediaAttachment(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -320,7 +321,7 @@ func api_updateMediaAttachment(response http.ResponseWriter, request *http.Reque
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -329,7 +330,7 @@ func api_updateMediaAttachment(response http.ResponseWriter, request *http.Reque
 
 	if attachmentIndex == -1 {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Attachment not found")
 		return
 	}
@@ -341,27 +342,27 @@ func api_updateMediaAttachment(response http.ResponseWriter, request *http.Reque
 	result.Id = meta.Attachments[attachmentIndex].Asset
 	result.Name = meta.Attachments[attachmentIndex].Name
 	result.Size = meta.Attachments[attachmentIndex].Size
-	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Attachments[attachmentIndex].Asset) + "/" + url.PathEscape(meta.Attachments[attachmentIndex].Name) + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(meta.Attachments[attachmentIndex].Asset) + "/" + url.PathEscape(meta.Attachments[attachmentIndex].Name) + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Response
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -403,19 +404,19 @@ func api_removeMediaAttachment(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
-	meta, err := media.StartWriteWithFullLock(session.key)
+	meta, err := media.StartWriteWithFullLock(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -423,7 +424,7 @@ func api_removeMediaAttachment(response http.ResponseWriter, request *http.Reque
 
 	if meta == nil {
 		media.CancelWrite()
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
@@ -432,24 +433,24 @@ func api_removeMediaAttachment(response http.ResponseWriter, request *http.Reque
 
 	if attachmentIndex != -1 {
 		// Remove old asset
-		GetVault().assetDeletionManager.DeleteMediaAsset(media.id, meta.Attachments[attachmentIndex].Asset, ASSET_SINGLE_FILE)
+		core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, meta.Attachments[attachmentIndex].Asset, core.ASSET_SINGLE_FILE)
 
 		// Remove entry
 		meta.RemoveAttachment(attachmentIndex)
 	}
 
-	err = media.EndWrite(meta, session.key, true)
+	err = media.EndWrite(meta, session.GetKey(), true)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	response.WriteHeader(200)
 }

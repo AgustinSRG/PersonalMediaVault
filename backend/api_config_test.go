@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -24,7 +26,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	res := UserConfig{}
+	res := core.UserConfig{}
 
 	err = json.Unmarshal(bodyResponseBytes, &res)
 
@@ -38,7 +40,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
 	res.CustomTitle = "Test title"
@@ -75,7 +77,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	res2 := UserConfig{}
+	res2 := core.UserConfig{}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
 

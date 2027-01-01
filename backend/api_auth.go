@@ -7,6 +7,9 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type LoginAPIBody struct {
@@ -21,17 +24,13 @@ type LoginAPIResponse struct {
 	VaultFingerprint string `json:"vault_fingerprint"`
 }
 
-const (
-	AUTH_FAIL_COOLDOWN = 5 * 1000
-)
-
 var (
 	LAST_INVALID_PASSWORD_MAP = make(map[string]int64)
 	LAST_INVALID_PASSWORD_MU  = &sync.Mutex{}
 )
 
 func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
-	clientIP := GetClientIP(request)
+	clientIP := utils.GetClientIP(request)
 
 	request.Body = http.MaxBytesReader(response, request.Body, AUTH_API_BODY_MAX_LENGTH)
 
@@ -54,14 +53,14 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Expiration time
-	expirationTime := int64(SESSION_EXPIRATION_TIME_DAY)
+	expirationTime := int64(core.SESSION_EXPIRATION_TIME_DAY)
 	switch p.Duration {
 	case "week":
-		expirationTime = SESSION_EXPIRATION_TIME_WEEK
+		expirationTime = core.SESSION_EXPIRATION_TIME_WEEK
 	case "month":
-		expirationTime = SESSION_EXPIRATION_TIME_MONTH
+		expirationTime = core.SESSION_EXPIRATION_TIME_MONTH
 	case "year":
-		expirationTime = SESSION_EXPIRATION_TIME_YEAR
+		expirationTime = core.SESSION_EXPIRATION_TIME_YEAR
 	}
 
 	// Check last failure
@@ -69,7 +68,7 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	now := time.Now().UnixMilli()
 	lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
 
-	if now-lastFailure < AUTH_FAIL_COOLDOWN {
+	if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
 		LAST_INVALID_PASSWORD_MU.Unlock()
 		ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 		return
@@ -77,29 +76,29 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 
 	// Check password
 
-	valid, _ := GetVault().credentials.CheckPassword(p.Username, p.Password)
+	valid, _ := core.GetVault().Credentials.CheckPassword(p.Username, p.Password)
 
 	if !valid {
 		LAST_INVALID_PASSWORD_MAP[clientIP] = now
 		LAST_INVALID_PASSWORD_MU.Unlock()
 		ReturnAPIError(response, 403, "INVALID_CREDENTIALS", "Invalid credentials provided.")
-		LogSecurity("[LOGIN] [From IP: " + GetClientIP(request) + "] Failed login attempt with credentials. Username = " + p.Username)
+		utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Failed login attempt with credentials. Username = " + p.Username)
 		return
 	}
 
 	LAST_INVALID_PASSWORD_MU.Unlock()
 
-	key, cred_info, tfaKey, err := GetVault().credentials.UnlockVault(p.Username, p.Password)
+	key, cred_info, tfaKey, err := core.GetVault().Credentials.UnlockVault(p.Username, p.Password)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	// Check two factor auth
 
-	if cred_info.tfa {
+	if cred_info.Tfa {
 		if p.TwoFactorAuthCode == "" {
 			ReturnAPIError(response, 403, "TFA_REQUIRED", "Two factor authentication code is required")
 			return
@@ -111,17 +110,17 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 
 		lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
 
-		if now-lastFailure < AUTH_FAIL_COOLDOWN {
+		if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
 			LAST_INVALID_PASSWORD_MU.Unlock()
 			ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 			return
 		}
 
-		if !validateTwoFactorAuthCode(cred_info.tfaMethod, tfaKey, p.TwoFactorAuthCode) {
+		if !core.ValidateTwoFactorAuthCode(cred_info.TfaMethod, tfaKey, p.TwoFactorAuthCode) {
 			LAST_INVALID_PASSWORD_MAP[clientIP] = now
 			LAST_INVALID_PASSWORD_MU.Unlock()
 			ReturnAPIError(response, 403, "INVALID_TFA_CODE", "Invalid two factor authentication code.")
-			LogSecurity("[LOGIN] [From IP: " + GetClientIP(request) + "] Failed login attempt due to two factor authentication. Username = " + p.Username + ", TFA method: " + cred_info.tfaMethod)
+			utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Failed login attempt due to two factor authentication. Username = " + p.Username + ", TFA method: " + cred_info.TfaMethod)
 			return
 		}
 
@@ -130,23 +129,23 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 
 	// Create session
 
-	s, err := GetVault().sessions.CreateSession(CreateSessionOptions{
-		user:                    p.Username,
-		key:                     key,
-		root:                    cred_info.root,
-		write:                   cred_info.write,
-		expirationTime:          expirationTime,
-		invitedBy:               "",
-		tfa:                     cred_info.tfa,
-		tfaKey:                  tfaKey,
-		tfaMethod:               cred_info.tfaMethod,
-		authConfirmationEnabled: cred_info.authConfirm,
-		authConfirmationMethod:  cred_info.authConfirmMethod,
-		authConfirmationPeriod:  cred_info.authConfirmPeriod,
+	s, err := core.GetVault().Sessions.CreateSession(core.CreateSessionOptions{
+		User:                    p.Username,
+		Key:                     key,
+		Root:                    cred_info.Root,
+		Write:                   cred_info.Write,
+		ExpirationTime:          expirationTime,
+		InvitedBy:               "",
+		Tfa:                     cred_info.Tfa,
+		TfaKey:                  tfaKey,
+		TfaMethod:               cred_info.TfaMethod,
+		AuthConfirmationEnabled: cred_info.AuthConfirm,
+		AuthConfirmationMethod:  cred_info.AuthConfirmMethod,
+		AuthConfirmationPeriod:  cred_info.AuthConfirmPeriod,
 	})
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
@@ -154,18 +153,18 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	var r LoginAPIResponse
 
 	r.SessionId = s
-	r.VaultFingerprint = GetVault().credentials.GetFingerprint()
+	r.VaultFingerprint = core.GetVault().Credentials.GetFingerprint()
 
 	jsonResult, err := json.Marshal(r)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	LogSecurity("[LOGIN] [From IP: " + GetClientIP(request) + "] Successful login with credentials. Username: " + p.Username)
+	utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Successful login with credentials. Username: " + p.Username)
 
 	ReturnAPI_JSON(response, request, jsonResult)
 }
@@ -178,7 +177,7 @@ func api_handleAuthLogout(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	GetVault().sessions.CloseSession(session.id)
+	core.GetVault().Sessions.CloseSession(session.GetId())
 
 	response.WriteHeader(200)
 }

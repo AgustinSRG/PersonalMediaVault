@@ -6,13 +6,10 @@ import (
 	"encoding/json"
 	"net/http"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
-
-type ApiAdminAccountEntry struct {
-	Username string `json:"username"`
-	Write    bool   `json:"write"`
-}
 
 func api_getAccounts(response http.ResponseWriter, request *http.Request) {
 	session := GetSessionFromRequest(request)
@@ -22,17 +19,17 @@ func api_getAccounts(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
-	accounts := GetVault().credentials.GetAccountsInfo()
+	accounts := core.GetVault().Credentials.GetAccountsInfo()
 
 	jsonResult, err := json.Marshal(accounts)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -55,7 +52,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
@@ -85,25 +82,25 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check username
-	exists := GetVault().credentials.CheckUserExists(p.Username)
+	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if exists {
 		ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
 		return
 	}
 
-	err = GetVault().credentials.InitAccountCredentials(p.Username, p.Password, session.key, p.Write)
+	err = core.GetVault().Credentials.InitAccountCredentials(p.Username, p.Password, session.GetKey(), p.Write)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -115,7 +112,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 		permissionsStr = "Read & Write"
 	}
 
-	LogSecurity("[ADMIN] [From IP: " + GetClientIP(request) + "] Created account. Permissions: " + permissionsStr + ". Username: " + p.Username)
+	utils.LogSecurity("[ADMIN] [From IP: " + utils.GetClientIP(request) + "] Created account. Permissions: " + permissionsStr + ". Username: " + p.Username)
 
 	response.WriteHeader(200)
 }
@@ -134,7 +131,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
@@ -154,7 +151,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check username
-	exists := GetVault().credentials.CheckUserExists(p.Username)
+	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if !exists {
 		ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
@@ -171,7 +168,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 			return
 		}
 
-		existsNew := GetVault().credentials.CheckUserExists(p.NewUsername)
+		existsNew := core.GetVault().Credentials.CheckUserExists(p.NewUsername)
 
 		if existsNew {
 			ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
@@ -182,39 +179,39 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 	// Update new username
 
 	if changedUsername {
-		err = GetVault().credentials.ChangeUsername(p.Username, p.NewUsername)
+		err = core.GetVault().Credentials.ChangeUsername(p.Username, p.NewUsername)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		LogSecurity("[ADMIN] [From IP: " + GetClientIP(request) + "] Updated account username. Old username: " + p.Username + ". New username: " + p.NewUsername)
+		utils.LogSecurity("[ADMIN] [From IP: " + utils.GetClientIP(request) + "] Updated account username. Old username: " + p.Username + ". New username: " + p.NewUsername)
 
 		p.Username = p.NewUsername
 	}
 
 	// Update permissions
 
-	err = GetVault().credentials.UpdateWritePermission(p.Username, p.Write)
+	err = core.GetVault().Credentials.UpdateWritePermission(p.Username, p.Write)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().sessions.UpdateUserSessionsWritePermission(p.Username, p.Write)
+	core.GetVault().Sessions.UpdateUserSessionsWritePermission(p.Username, p.Write)
 
 	permissionsStr := "Read Only"
 
@@ -222,7 +219,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 		permissionsStr = "Read & Write"
 	}
 
-	LogSecurity("[ADMIN] [From IP: " + GetClientIP(request) + "] Updated account. Permissions: " + permissionsStr + ". Username: " + p.Username)
+	utils.LogSecurity("[ADMIN] [From IP: " + utils.GetClientIP(request) + "] Updated account. Permissions: " + permissionsStr + ". Username: " + p.Username)
 
 	response.WriteHeader(200)
 }
@@ -239,7 +236,7 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !session.root {
+	if !session.IsRoot() {
 		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
@@ -259,34 +256,34 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check username
-	exists := GetVault().credentials.CheckUserExists(p.Username)
+	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if !exists {
 		ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
 		return
 	}
 
-	err = GetVault().credentials.RemoveAccount(p.Username)
+	err = core.GetVault().Credentials.RemoveAccount(p.Username)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().sessions.RemoveUserSessions(p.Username)
-	GetVault().invites.ClearCode(p.Username)
+	core.GetVault().Sessions.RemoveUserSessions(p.Username)
+	core.GetVault().Invites.ClearCode(p.Username)
 
-	LogSecurity("[ADMIN] [From IP: " + GetClientIP(request) + "] Deleted account. Username: " + p.Username)
+	utils.LogSecurity("[ADMIN] [From IP: " + utils.GetClientIP(request) + "] Deleted account. Username: " + p.Username)
 
 	response.WriteHeader(200)
 }

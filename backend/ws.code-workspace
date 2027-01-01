@@ -7,6 +7,7 @@
 	"settings": {
 		"files.exclude": {
 			"temp": true,
+			"test-tmp": true,
 			"vault": true,
 			"test-vault": true,
 			"pmvd": true,

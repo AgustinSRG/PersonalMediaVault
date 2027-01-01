@@ -8,13 +8,15 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
 	// Create account
@@ -54,7 +56,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	response := make([]ApiAdminAccountEntry, 0)
+	response := make([]core.ApiAdminAccountEntry, 0)
 
 	err = json.Unmarshal(bodyResponseBytes, &response)
 
@@ -160,7 +162,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	response = make([]ApiAdminAccountEntry, 0)
+	response = make([]core.ApiAdminAccountEntry, 0)
 
 	err = json.Unmarshal(bodyResponseBytes, &response)
 

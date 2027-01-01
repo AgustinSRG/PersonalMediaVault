@@ -5,6 +5,9 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type TagListAPIItem struct {
@@ -20,10 +23,10 @@ func api_getTags(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	tag_list, err := GetVault().tags.ReadList(session.key)
+	tag_list, err := core.GetVault().Tags.ReadList(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -45,7 +48,7 @@ func api_getTags(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -90,17 +93,17 @@ func api_tagMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Add to index
 
-	tagName := ParseTagName(p.Tag)
+	tagName := core.ParseTagName(p.Tag)
 
 	if len(tagName) == 0 || len(tagName) > 255 {
 		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid tag name provided")
 		return
 	}
 
-	tag_id, err := GetVault().tags.TagMedia(p.Media, tagName, session.key)
+	tag_id, err := core.GetVault().Tags.TagMedia(p.Media, tagName, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -108,15 +111,15 @@ func api_tagMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Add to media metadata
 
-	media := GetVault().media.AcquireMediaResource(p.Media)
+	media := core.GetVault().Media.AcquireMediaResource(p.Media)
 
 	if media != nil {
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -125,23 +128,23 @@ func api_tagMedia(response http.ResponseWriter, request *http.Request) {
 		if meta != nil {
 			meta.AddTag(tag_id)
 
-			err = media.EndWrite(meta, session.key, false)
+			err = media.EndWrite(meta, session.GetKey(), false)
 
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 
 			// Clear cache
 
-			GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(p.Media)
+			core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(p.Media)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		} else {
 			media.CancelWrite()
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 		}
 	}
 
@@ -153,7 +156,7 @@ func api_tagMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -195,10 +198,10 @@ func api_untagMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	err, tagWasRemoved := GetVault().tags.UnTagMedia(p.Media, p.Tag, session.key)
+	err, tagWasRemoved := core.GetVault().Tags.UnTagMedia(p.Media, p.Tag, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -206,15 +209,15 @@ func api_untagMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Remove from media metadata
 
-	media := GetVault().media.AcquireMediaResource(p.Media)
+	media := core.GetVault().Media.AcquireMediaResource(p.Media)
 
 	if media != nil {
-		meta, err := media.StartWrite(session.key)
+		meta, err := media.StartWrite(session.GetKey())
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -223,23 +226,23 @@ func api_untagMedia(response http.ResponseWriter, request *http.Request) {
 		if meta != nil {
 			meta.RemoveTag(p.Tag)
 
-			err = media.EndWrite(meta, session.key, false)
+			err = media.EndWrite(meta, session.GetKey(), false)
 
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 
 			// Clear cache
 
-			GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(p.Media)
+			core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(p.Media)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		} else {
 			media.CancelWrite()
-			GetVault().media.ReleaseMediaResource(p.Media)
+			core.GetVault().Media.ReleaseMediaResource(p.Media)
 		}
 	}
 
@@ -250,7 +253,7 @@ func api_untagMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

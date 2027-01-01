@@ -11,14 +11,17 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type SearchResultResponse struct {
-	Count     int64               `json:"total_count"`
-	Page      int64               `json:"page_index"`
-	PageCount int64               `json:"page_count"`
-	PageSize  int64               `json:"page_size"`
-	PageItems []*MediaListAPIItem `json:"page_items"`
+	Count     int64                    `json:"total_count"`
+	Page      int64                    `json:"page_index"`
+	PageCount int64                    `json:"page_count"`
+	PageSize  int64                    `json:"page_size"`
+	PageItems []*core.MediaListAPIItem `json:"page_items"`
 }
 
 const PAGE_SIZE_LIMIT = 256
@@ -33,7 +36,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Parse arguments
 
-	tagToSearch := ParseTagName(request.URL.Query().Get("tag"))
+	tagToSearch := core.ParseTagName(request.URL.Query().Get("tag"))
 
 	reversed := request.URL.Query().Get("order") != "asc"
 
@@ -78,10 +81,10 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 	if tagToSearch == "" {
 		// Default search, use main index
-		main_index, err := GetVault().index.StartRead()
+		main_index, err := core.GetVault().Index.StartRead()
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -90,9 +93,9 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 		total_count, err = main_index.Count()
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().index.EndRead(main_index)
+			core.GetVault().Index.EndRead(main_index)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -102,9 +105,9 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 			page_items, err = main_index.ListValuesReverse(skip, pageSize)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
-				GetVault().index.EndRead(main_index)
+				core.GetVault().Index.EndRead(main_index)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
@@ -113,23 +116,23 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 			page_items, err = main_index.ListValues(skip, pageSize)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 
-				GetVault().index.EndRead(main_index)
+				core.GetVault().Index.EndRead(main_index)
 
 				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		}
 
-		GetVault().index.EndRead(main_index)
+		core.GetVault().Index.EndRead(main_index)
 	} else {
 		// Search by tag
 
-		page_items, total_count, tag_id, err = GetVault().tags.ListTaggedMedia(tagToSearch, session.key, skip, pageSize, reversed)
+		page_items, total_count, tag_id, err = core.GetVault().Tags.ListTaggedMedia(tagToSearch, session.GetKey(), skip, pageSize, reversed)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -146,16 +149,16 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 	page_items_meta := GetMediaMinInfoList(page_items, session, func(media_id uint64) {
 		if tagToSearch != "" {
-			err, _ = GetVault().tags.UnTagMedia(media_id, tag_id, session.key)
+			err, _ = core.GetVault().Tags.UnTagMedia(media_id, tag_id, session.GetKey())
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 			}
 		} else {
-			err = GetVault().index.RemoveElement(media_id)
+			err = core.GetVault().Index.RemoveElement(media_id)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 			}
 		}
 	})
@@ -173,7 +176,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -183,9 +186,9 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 }
 
 type RandomResultResponse struct {
-	Seed      int64               `json:"seed"`
-	PageSize  int64               `json:"page_size"`
-	PageItems []*MediaListAPIItem `json:"page_items"`
+	Seed      int64                    `json:"seed"`
+	PageSize  int64                    `json:"page_size"`
+	PageItems []*core.MediaListAPIItem `json:"page_items"`
 }
 
 func api_randomMedia(response http.ResponseWriter, request *http.Request) {
@@ -224,17 +227,17 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 		}
 	}
 
-	tagToSearch := ParseTagName(request.URL.Query().Get("tag"))
+	tagToSearch := core.ParseTagName(request.URL.Query().Get("tag"))
 
 	var page_items []uint64
 	var tag_id uint64
 
 	if tagToSearch == "" {
 		// Default search, use main index
-		main_index, err := GetVault().index.StartRead()
+		main_index, err := core.GetVault().Index.StartRead()
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -243,22 +246,22 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 		page_items, err = main_index.RandomValues(seed, pageSize)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
-			GetVault().index.EndRead(main_index)
+			core.GetVault().Index.EndRead(main_index)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		GetVault().index.EndRead(main_index)
+		core.GetVault().Index.EndRead(main_index)
 	} else {
 		// Search by tag
 
-		page_items, tag_id, err = GetVault().tags.RandomTaggedMedia(tagToSearch, session.key, seed, pageSize)
+		page_items, tag_id, err = core.GetVault().Tags.RandomTaggedMedia(tagToSearch, session.GetKey(), seed, pageSize)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -269,16 +272,16 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 
 	page_items_meta := GetMediaMinInfoList(page_items, session, func(media_id uint64) {
 		if tagToSearch != "" {
-			err, _ = GetVault().tags.UnTagMedia(media_id, tag_id, session.key)
+			err, _ = core.GetVault().Tags.UnTagMedia(media_id, tag_id, session.GetKey())
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 			}
 		} else {
-			err = GetVault().index.RemoveElement(media_id)
+			err = core.GetVault().Index.RemoveElement(media_id)
 
 			if err != nil {
-				LogError(err)
+				utils.LogError(err)
 			}
 		}
 	})
@@ -294,7 +297,7 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -304,10 +307,10 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 }
 
 type AdvancedSearchResultResponse struct {
-	Scanned  int64               `json:"scanned"`
-	Count    int64               `json:"total_count"`
-	Items    []*MediaListAPIItem `json:"items"`
-	Continue string              `json:"continue"`
+	Scanned  int64                    `json:"scanned"`
+	Count    int64                    `json:"total_count"`
+	Items    []*core.MediaListAPIItem `json:"items"`
+	Continue string                   `json:"continue"`
 }
 
 func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
@@ -337,13 +340,13 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 		limit = int(limitParsed)
 	}
 
-	tagMode := TagFilterAllOf
+	tagMode := core.TagFilterAllOf
 
 	switch strings.ToLower(request.URL.Query().Get("tags_mode")) {
 	case "anyof":
-		tagMode = TagFilterAnyOf
+		tagMode = core.TagFilterAnyOf
 	case "noneof":
-		tagMode = TagFilterNoneOf
+		tagMode = core.TagFilterNoneOf
 	}
 
 	tagNames := make([]string, 0)
@@ -357,7 +360,7 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 	}
 
 	for i := 0; i < len(tagNames); i++ {
-		tagNames[i] = ParseTagName(tagNames[i])
+		tagNames[i] = core.ParseTagName(tagNames[i])
 	}
 
 	reversed := request.URL.Query().Get("order") != "asc"
@@ -374,12 +377,12 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 
 	// Create scanner
 
-	LogDebug("[Scanner] TagMode: " + fmt.Sprint(tagMode) + ", Tags: " + fmt.Sprint(tagNames) + ", Continue: " + fmt.Sprint(continueRef))
+	utils.LogDebug("[Scanner] TagMode: " + fmt.Sprint(tagMode) + ", Tags: " + fmt.Sprint(tagNames) + ", Continue: " + fmt.Sprint(continueRef))
 
-	vaultScanner, err := NewVaultScanner(tagMode, reversed, tagNames, continueRef, session.key)
+	vaultScanner, err := core.NewVaultScanner(core.GetVault(), tagMode, reversed, tagNames, continueRef, session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -391,14 +394,14 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 		result := AdvancedSearchResultResponse{
 			Scanned:  0,
 			Count:    0,
-			Items:    make([]*MediaListAPIItem, 0),
+			Items:    make([]*core.MediaListAPIItem, 0),
 			Continue: "",
 		}
 
 		jsonResult, err := json.Marshal(result)
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -419,9 +422,9 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 		ok, next, err := vaultScanner.Next()
 
 		if err != nil {
-			vaultScanner.Release(session.key)
+			vaultScanner.Release(session.GetKey())
 
-			LogError(err)
+			utils.LogError(err)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -439,7 +442,7 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 
 	// Release
 
-	vaultScanner.Release(session.key)
+	vaultScanner.Release(session.GetKey())
 
 	// Read meta of media items
 
@@ -457,7 +460,7 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

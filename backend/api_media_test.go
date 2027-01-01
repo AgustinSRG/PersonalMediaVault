@@ -20,13 +20,15 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Media_API_Test(server *httptest.Server, session string, t *testing.T) {
 	// Upload media and wait for it to be ready
 
 	t.Run("Video", func(t *testing.T) {
-		mid, filePath, err := UploadTestMedia(server, session, MediaTypeVideo, "Test video", "")
+		mid, filePath, err := UploadTestMedia(server, session, core.MediaTypeVideo, "Test video", "")
 
 		if err != nil {
 			t.Error(err)
@@ -37,7 +39,7 @@ func Media_API_Test(server *httptest.Server, session string, t *testing.T) {
 	})
 
 	t.Run("Audio", func(t *testing.T) {
-		mid, filePath, err := UploadTestMedia(server, session, MediaTypeAudio, "Test audio", "")
+		mid, filePath, err := UploadTestMedia(server, session, core.MediaTypeAudio, "Test audio", "")
 
 		if err != nil {
 			t.Error(err)
@@ -48,7 +50,7 @@ func Media_API_Test(server *httptest.Server, session string, t *testing.T) {
 	})
 
 	t.Run("Image", func(t *testing.T) {
-		mid, filePath, err := UploadTestMedia(server, session, MediaTypeImage, "Test image", "")
+		mid, filePath, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test image", "")
 
 		if err != nil {
 			t.Error(err)
@@ -79,7 +81,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
 	// Get metadata
@@ -200,7 +202,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	// Change extra data
 
 	fsb := true
-	isAnim := meta.Type == MediaTypeVideo
+	isAnim := meta.Type == core.MediaTypeVideo
 
 	body, err = json.Marshal(MediaAPIEditExtraParams{
 		ForceStartBeginning: &fsb,
@@ -240,7 +242,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Time slices
 
-	if meta.Type == MediaTypeAudio || meta.Type == MediaTypeVideo {
+	if meta.Type == core.MediaTypeAudio || meta.Type == core.MediaTypeVideo {
 		newTimeSlices := []MediaAPIMetaTimeSplit{
 			{Time: 0, Name: "Slice 1"},
 			{Time: 5, Name: "Slice 2"},
@@ -278,7 +280,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Image notes
 
-	if meta.Type == MediaTypeImage {
+	if meta.Type == core.MediaTypeImage {
 		newNotes := []ImageNote{
 			{
 				XPosition: 0,
@@ -515,7 +517,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Subtitles
 
-	if meta.Type == MediaTypeVideo || meta.Type == MediaTypeAudio {
+	if meta.Type == core.MediaTypeVideo || meta.Type == core.MediaTypeAudio {
 		newSubtitles, err := os.ReadFile(path.Join("test-assets", "test-subrip.srt"))
 
 		if err != nil {
@@ -684,7 +686,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Audio tracks
 
-	if meta.Type == MediaTypeVideo {
+	if meta.Type == core.MediaTypeVideo {
 		newAudio, err := os.ReadFile(path.Join("test-assets", "test-audio.mp3"))
 
 		if err != nil {
@@ -853,7 +855,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Attachments
 
-	if meta.Type == MediaTypeVideo || meta.Type == MediaTypeAudio || meta.Type == MediaTypeImage {
+	if meta.Type == core.MediaTypeVideo || meta.Type == core.MediaTypeAudio || meta.Type == core.MediaTypeImage {
 		newAttachment, err := os.ReadFile(path.Join("test-assets", "test-attachment.txt"))
 
 		if err != nil {
@@ -1030,14 +1032,14 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Extra resolutions
 
-	if meta.Type == MediaTypeImage || meta.Type == MediaTypeVideo {
+	if meta.Type == core.MediaTypeImage || meta.Type == core.MediaTypeVideo {
 		testResolution := ApiMediaResolutionBody{
 			Width:  256,
 			Height: 144,
 			Fps:    30,
 		}
 
-		if meta.Type == MediaTypeImage {
+		if meta.Type == core.MediaTypeImage {
 			testResolution.Fps = 1
 		}
 
@@ -1085,7 +1087,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 				}
 
 				if statusCode == 200 {
-					taskInfo := TaskListInfoEntry{}
+					taskInfo := core.TaskListInfoEntry{}
 
 					err = json.Unmarshal(bodyResponseBytes, &taskInfo)
 
@@ -1126,7 +1128,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 		// Check preview
 
-		if meta.Type == MediaTypeVideo {
+		if meta.Type == core.MediaTypeVideo {
 			statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/media/"+fmt.Sprint(meta.Id)+"/preview", nil, session)
 
 			if err != nil {
@@ -1269,7 +1271,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 				}
 
 				if statusCode == 200 {
-					taskInfo := TaskListInfoEntry{}
+					taskInfo := core.TaskListInfoEntry{}
 
 					err = json.Unmarshal(bodyResponseBytes, &taskInfo)
 
@@ -1323,7 +1325,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if statusCode == 200 {
-				taskInfo := TaskListInfoEntry{}
+				taskInfo := core.TaskListInfoEntry{}
 
 				err = json.Unmarshal(bodyResponseBytes, &taskInfo)
 
@@ -1503,17 +1505,17 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 }
 
-func UploadTestMedia(server *httptest.Server, session string, mt MediaType, title string, album string) (mid uint64, filePath string, e error) {
+func UploadTestMedia(server *httptest.Server, session string, mt core.MediaType, title string, album string) (mid uint64, filePath string, e error) {
 	client := server.Client()
 
 	fileName := ""
 
 	switch mt {
-	case MediaTypeVideo:
+	case core.MediaTypeVideo:
 		fileName = "test-video.mp4"
-	case MediaTypeAudio:
+	case core.MediaTypeAudio:
 		fileName = "test-audio.mp3"
-	case MediaTypeImage:
+	case core.MediaTypeImage:
 		fileName = "test-image.png"
 	default:
 		return 0, "", errors.New("Invalid media type")

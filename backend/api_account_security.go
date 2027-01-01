@@ -10,17 +10,10 @@ import (
 	"net/http"
 	"time"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/pquerna/otp"
 )
-
-type AccountSecurityOptions struct {
-	TwoFactorAuthEnabled bool   `json:"tfa"`
-	TwoFactorAuthMethod  string `json:"tfaMethod"`
-
-	AuthConfirmationEnabled       bool   `json:"authConfirmation"`
-	AuthConfirmationMethod        string `json:"authConfirmationMethod"`
-	AuthConfirmationPeriodSeconds uint32 `json:"authConfirmationPeriodSeconds"`
-}
 
 func api_getSecurityOptions(response http.ResponseWriter, request *http.Request) {
 	session := GetSessionFromRequest(request)
@@ -40,7 +33,7 @@ func api_getSecurityOptions(response http.ResponseWriter, request *http.Request)
 	jsonResult, err := json.Marshal(securityOptions)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -88,13 +81,13 @@ func api_setSecurityOptions(response http.ResponseWriter, request *http.Request)
 
 	user := session.GetUser()
 
-	GetVault().credentials.ChangeSecuritySettings(user, p.AuthConfirmationEnabled, p.AuthConfirmationMethod, p.AuthConfirmationPeriodSeconds)
-	GetVault().sessions.UpdateUserSessionsAuthConfirmation(user, p.AuthConfirmationEnabled, p.AuthConfirmationMethod, p.AuthConfirmationPeriodSeconds)
+	core.GetVault().Credentials.ChangeSecuritySettings(user, p.AuthConfirmationEnabled, p.AuthConfirmationMethod, p.AuthConfirmationPeriodSeconds)
+	core.GetVault().Sessions.UpdateUserSessionsAuthConfirmation(user, p.AuthConfirmationEnabled, p.AuthConfirmationMethod, p.AuthConfirmationPeriodSeconds)
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -171,16 +164,16 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 		return
 	}
 
-	totpOptions := TimeOtpOptions{
+	totpOptions := core.TimeOtpOptions{
 		Algorithm:      algorithm,
 		Period:         period,
 		AllowClockSkew: allowSkew,
 	}
 
-	key, err := generateTimeOtpKey(issuer, account, &totpOptions)
+	key, err := core.GenerateTimeOtpKey(issuer, account, &totpOptions)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -189,7 +182,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	img, err := key.Image(TFA_QR_SIZE_PIXELS, TFA_QR_SIZE_PIXELS)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -199,7 +192,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 
 	err = png.Encode(imageBuf, img)
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -217,7 +210,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -265,7 +258,7 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 
 	// Validate account password
 
-	valid, _ := GetVault().credentials.CheckPassword(session.GetUser(), p.Password)
+	valid, _ := core.GetVault().Credentials.CheckPassword(session.GetUser(), p.Password)
 
 	if !valid {
 		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
@@ -282,14 +275,14 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 		return
 	}
 
-	_, err = parseTimeOtpOptions(p.Method)
+	_, err = core.ParseTimeOtpOptions(p.Method)
 
 	if err != nil {
 		ReturnAPIError(response, 400, "INVALID_TOTP_OPTIONS", "Invalid TOTP options provided in the method field")
 		return
 	}
 
-	valid = validateTwoFactorAuthCode(tfaMethod, tfaKey, p.TwoFactorAuthCode)
+	valid = core.ValidateTwoFactorAuthCode(tfaMethod, tfaKey, p.TwoFactorAuthCode)
 
 	if !valid {
 		ReturnAPIError(response, 400, "INVALID_TOTP_CODE", "Invalid TOTP code provided")
@@ -298,21 +291,21 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 
 	user := session.GetUser()
 
-	err = GetVault().credentials.EnableTfa(user, tfaMethod, tfaKey, p.Password)
+	err = core.GetVault().Credentials.EnableTfa(user, tfaMethod, tfaKey, p.Password)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	GetVault().sessions.UpdateUserSessionsEnableTfa(user, tfaKey, tfaMethod)
+	core.GetVault().Sessions.UpdateUserSessionsEnableTfa(user, tfaKey, tfaMethod)
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -355,24 +348,24 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 		return
 	}
 
-	clientIP := GetClientIP(request)
+	clientIP := utils.GetClientIP(request)
 
 	LAST_INVALID_PASSWORD_MU.Lock()
 	now := time.Now().UnixMilli()
 	lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
 
-	if now-lastFailure < AUTH_FAIL_COOLDOWN {
+	if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
 		LAST_INVALID_PASSWORD_MU.Unlock()
 		ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 		return
 	}
 
-	valid := validateTwoFactorAuthCode(tfaMethod, tfaKey, p.TwoFactorAuthCode)
+	valid := core.ValidateTwoFactorAuthCode(tfaMethod, tfaKey, p.TwoFactorAuthCode)
 
 	if !valid {
 		LAST_INVALID_PASSWORD_MAP[clientIP] = now
 		LAST_INVALID_PASSWORD_MU.Unlock()
-		LogSecurity("[TFA Disable failed attempt] [From IP: " + GetClientIP(request) + "] Failed to authorize two factor authentication disable request.")
+		utils.LogSecurity("[TFA Disable failed attempt] [From IP: " + utils.GetClientIP(request) + "] Failed to authorize two factor authentication disable request.")
 		ReturnAPIError(response, 403, "INVALID_CODE", "Invalid two factor authentication code.")
 		return
 	}
@@ -381,13 +374,13 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 
 	user := session.GetUser()
 
-	GetVault().credentials.DisableTfa(user)
-	GetVault().sessions.UpdateUserSessionsDisableTfa(user)
+	core.GetVault().Credentials.DisableTfa(user)
+	core.GetVault().Sessions.UpdateUserSessionsDisableTfa(user)
 
-	err = GetVault().credentials.SaveCredentials()
+	err = core.GetVault().Credentials.SaveCredentials()
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

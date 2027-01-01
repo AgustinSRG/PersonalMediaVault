@@ -8,25 +8,27 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	// Upload test media
-	media1, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 1", "")
+	media1, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 1", "")
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	media2, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 2", "")
+	media2, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 2", "")
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	media3, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 3", "")
+	media3, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 3", "")
 
 	if err != nil {
 		t.Error(err)

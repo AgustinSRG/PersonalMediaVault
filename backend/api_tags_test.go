@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"testing"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 )
 
 func Tags_API_Test_TagMedia(server *httptest.Server, session string, t *testing.T, mediaId uint64, tag string) (tagId uint64, e error) {
@@ -116,7 +118,7 @@ func Tags_API_Test_UntagMedia(server *httptest.Server, session string, t *testin
 
 func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 	// Upload test media
-	media1, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 1", "")
+	media1, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 1", "")
 
 	if err != nil {
 		t.Error(err)
@@ -206,14 +208,14 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 func Tags_API_Bulk_Test(server *httptest.Server, session string, t *testing.T) {
 	// Upload test media
-	media1, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 1", "")
+	media1, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 1", "")
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	media2, _, err := UploadTestMedia(server, session, MediaTypeImage, "Test Tagged 2", "")
+	media2, _, err := UploadTestMedia(server, session, core.MediaTypeImage, "Test Tagged 2", "")
 
 	if err != nil {
 		t.Error(err)

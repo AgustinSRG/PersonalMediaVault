@@ -14,6 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
@@ -61,14 +62,14 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	tempFile := GetTemporalFileName("", false)
+	tempFile := core.GetTemporalFileName("", false)
 
 	// Write to temp file
 
 	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -81,10 +82,10 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -101,10 +102,10 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 		_, err = f.Write(buf[:n])
 
 		if err != nil {
-			LogError(err)
+			utils.LogError(err)
 
 			_ = f.Close()
-			DeleteTemporalFile(tempFile)
+			core.DeleteTemporalFile(tempFile)
 
 			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
@@ -115,12 +116,12 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Probe uploaded file
 
-	probe_data, err := ProbeMediaFileWithFFProbe(tempFile)
+	probe_data, err := core.ProbeMediaFileWithFFProbe(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		DeleteTemporalFile(tempFile)
+		core.DeleteTemporalFile(tempFile)
 
 		ReturnAPIError(response, 400, "INVALID_THUMBNAIL", "Invalid thumbnail provided")
 		return
@@ -128,12 +129,12 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Generate a thumbnail
 
-	thumbnail, err := GenerateThumbnailFromMedia(tempFile, probe_data)
+	thumbnail, err := core.GenerateThumbnailFromMedia(tempFile, probe_data)
 
-	DeleteTemporalFile(tempFile)
+	core.DeleteTemporalFile(tempFile)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 400, "INVALID_THUMBNAIL", "Invalid thumbnail provided")
 		return
@@ -146,12 +147,12 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Encrypt the thumbnail
 
-	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.key)
+	thumb_encrypted_file, err := EncryptAssetFile(thumbnail, session.GetKey())
 
-	DeleteTemporalFile(thumbnail)
+	core.DeleteTemporalFile(thumbnail)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -159,7 +160,7 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Put the thumbnail into the media assets
 
-	media := GetVault().media.AcquireMediaResource(media_id)
+	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
 		_ = os.Remove(thumb_encrypted_file)
@@ -168,14 +169,14 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	meta, err := media.StartWrite(session.key)
+	meta, err := media.StartWrite(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -186,7 +187,7 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -195,14 +196,14 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 	thumb_asset := meta.NextAssetID
 	meta.NextAssetID++
 
-	success, asset_path, asset_lock := media.AcquireAsset(thumb_asset, ASSET_SINGLE_FILE)
+	success, asset_path, asset_lock := media.AcquireAsset(thumb_asset, core.ASSET_SINGLE_FILE)
 
 	if !success {
 		media.CancelWrite()
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
@@ -218,20 +219,20 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	media.ReleaseAsset(thumb_asset)
 
-	err2 := GetVault().albums.OnMediaThumbnailUpdate(media_id, session.key)
+	err2 := core.GetVault().Albums.OnMediaThumbnailUpdate(media_id, session.GetKey())
 
 	if err2 != nil {
-		LogError(err)
+		utils.LogError(err)
 	}
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		media.CancelWrite()
 
 		_ = os.Remove(thumb_encrypted_file)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -244,12 +245,12 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 	meta.ThumbnailAsset = thumb_asset
 
 	// Save
-	err = media.EndWrite(meta, session.key, false)
+	err = media.EndWrite(meta, session.GetKey(), false)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
-		GetVault().media.ReleaseMediaResource(media_id)
+		core.GetVault().Media.ReleaseMediaResource(media_id)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -257,35 +258,35 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Remove old asset
 	if hasAssetToRemove {
-		GetVault().assetDeletionManager.DeleteMediaAsset(media.id, assetToRemove, ASSET_SINGLE_FILE)
+		core.GetVault().AssetDeletionManager.DeleteMediaAsset(media_id, assetToRemove, core.ASSET_SINGLE_FILE)
 	}
 
 	// Release media
 
-	GetVault().media.ReleaseMediaResource(media_id)
+	core.GetVault().Media.ReleaseMediaResource(media_id)
 
 	// Clear cache
 
-	GetVault().media.preview_cache.RemoveEntryOrMarkInvalid(media_id)
+	core.GetVault().Media.GetPreviewCache().RemoveEntryOrMarkInvalid(media_id)
 
 	// Index (semantic search)
 
-	semanticSearch := GetVault().semanticSearch
+	semanticSearch := core.GetVault().SemanticSearch
 
-	if semanticSearch != nil && semanticSearch.GetStatus().available {
-		semanticSearch.RequestMediaIndexing(media_id, session.key, false)
+	if semanticSearch != nil && semanticSearch.GetStatus().Available {
+		semanticSearch.RequestMediaIndexing(media_id, session.GetKey(), false)
 	}
 
 	// Response
 
 	var result ThumbnailAPIResponse
 
-	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(thumb_asset) + "/thumbnail.jpg" + "?fp=" + GetVault().credentials.GetFingerprint()
+	result.Url = "/assets/b/" + fmt.Sprint(media_id) + "/" + fmt.Sprint(thumb_asset) + "/thumbnail.jpg" + "?fp=" + core.GetVault().Credentials.GetFingerprint()
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return

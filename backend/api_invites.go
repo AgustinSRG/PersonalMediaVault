@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"time"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
@@ -16,7 +18,7 @@ type LoginWithInviteCodeBody struct {
 }
 
 func api_loginWithInviteCode(response http.ResponseWriter, request *http.Request) {
-	clientIP := GetClientIP(request)
+	clientIP := utils.GetClientIP(request)
 
 	var p LoginWithInviteCodeBody
 
@@ -40,36 +42,36 @@ func api_loginWithInviteCode(response http.ResponseWriter, request *http.Request
 	now := time.Now().UnixMilli()
 	lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
 
-	if now-lastFailure < AUTH_FAIL_COOLDOWN {
+	if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
 		LAST_INVALID_PASSWORD_MU.Unlock()
 		ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 		return
 	}
 
 	// Check code
-	valid, invitedBy, key, duration := GetVault().invites.UseCode(p.Code)
+	valid, invitedBy, key, duration := core.GetVault().Invites.UseCode(p.Code)
 
 	if !valid {
 		LAST_INVALID_PASSWORD_MAP[clientIP] = now
 		LAST_INVALID_PASSWORD_MU.Unlock()
-		LogSecurity("[LOGIN] [From IP: " + GetClientIP(request) + "] Failed login attempt with an invite code")
+		utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Failed login attempt with an invite code")
 		ReturnAPIError(response, 403, "INVALID_CODE", "Invalid code provided.")
 		return
 	}
 
 	LAST_INVALID_PASSWORD_MU.Unlock()
 
-	s, err := GetVault().sessions.CreateSession(CreateSessionOptions{
-		user:           "",
-		key:            key,
-		root:           false,
-		write:          false,
-		expirationTime: duration,
-		invitedBy:      invitedBy,
+	s, err := core.GetVault().Sessions.CreateSession(core.CreateSessionOptions{
+		User:           "",
+		Key:            key,
+		Root:           false,
+		Write:          false,
+		ExpirationTime: duration,
+		InvitedBy:      invitedBy,
 	})
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
@@ -77,18 +79,18 @@ func api_loginWithInviteCode(response http.ResponseWriter, request *http.Request
 	var r LoginAPIResponse
 
 	r.SessionId = s
-	r.VaultFingerprint = GetVault().credentials.GetFingerprint()
+	r.VaultFingerprint = core.GetVault().Credentials.GetFingerprint()
 
 	jsonResult, err := json.Marshal(r)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	LogSecurity("[LOGIN] [From IP: " + GetClientIP(request) + "] Successful login with invite code. Invited By: " + invitedBy)
+	utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Successful login with invite code. Invited By: " + invitedBy)
 
 	ReturnAPI_JSON(response, request, jsonResult)
 }
@@ -114,7 +116,7 @@ func api_getInviteCodeStatus(response http.ResponseWriter, request *http.Request
 		return
 	}
 
-	has_code, code, not_after, duration := GetVault().invites.GetCodeByUser(session.GetUser())
+	has_code, code, not_after, duration := core.GetVault().Invites.GetCodeByUser(session.GetUser())
 
 	now := time.Now().UnixMilli()
 
@@ -136,19 +138,13 @@ func api_getInviteCodeStatus(response http.ResponseWriter, request *http.Request
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	ReturnAPI_JSON(response, request, jsonResult)
-}
-
-type InviteCodeSessionItem struct {
-	Index      uint64 `json:"index"`
-	Timestamp  int64  `json:"timestamp"`
-	Expiration int64  `json:"expiration"`
 }
 
 func api_getInviteCodeSessions(response http.ResponseWriter, request *http.Request) {
@@ -165,12 +161,12 @@ func api_getInviteCodeSessions(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	result := GetVault().sessions.FindInviteSessions(session.GetUser())
+	result := core.GetVault().Sessions.FindInviteSessions(session.GetUser())
 
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -199,10 +195,10 @@ func api_generateInviteCode(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	config, err := GetVault().config.Read(session.key)
+	config, err := core.GetVault().Config.Read(session.GetKey())
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -214,7 +210,7 @@ func api_generateInviteCode(response http.ResponseWriter, request *http.Request)
 		inviteLimit = DEFAULT_INVITE_LIMIT
 	}
 
-	currentInvites := len(GetVault().sessions.FindInviteSessions(session.GetUser()))
+	currentInvites := len(core.GetVault().Sessions.FindInviteSessions(session.GetUser()))
 
 	if currentInvites >= inviteLimit {
 		ReturnAPIError(response, 400, "LIMIT", "You reached the limit of invite codes for your account.")
@@ -230,20 +226,20 @@ func api_generateInviteCode(response http.ResponseWriter, request *http.Request)
 	}
 
 	// Expiration time
-	expirationTime := int64(SESSION_EXPIRATION_TIME_DAY)
+	expirationTime := int64(core.SESSION_EXPIRATION_TIME_DAY)
 	switch p.Duration {
 	case "week":
-		expirationTime = SESSION_EXPIRATION_TIME_WEEK
+		expirationTime = core.SESSION_EXPIRATION_TIME_WEEK
 	case "month":
-		expirationTime = SESSION_EXPIRATION_TIME_MONTH
+		expirationTime = core.SESSION_EXPIRATION_TIME_MONTH
 	case "year":
-		expirationTime = SESSION_EXPIRATION_TIME_YEAR
+		expirationTime = core.SESSION_EXPIRATION_TIME_YEAR
 	}
 
-	code, not_after, err := GetVault().invites.GenerateCode(session.GetUser(), session.key, expirationTime)
+	code, not_after, err := core.GetVault().Invites.GenerateCode(session.GetUser(), session.GetKey(), expirationTime)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -269,7 +265,7 @@ func api_generateInviteCode(response http.ResponseWriter, request *http.Request)
 	jsonResult, err := json.Marshal(result)
 
 	if err != nil {
-		LogError(err)
+		utils.LogError(err)
 
 		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
@@ -292,7 +288,7 @@ func api_clearInviteCode(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	GetVault().invites.ClearCode(session.GetUser())
+	core.GetVault().Invites.ClearCode(session.GetUser())
 
 	response.WriteHeader(200)
 }
@@ -320,7 +316,7 @@ func api_closeInviteSession(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	GetVault().sessions.RemoveInviteSession(session.GetUser(), index)
+	core.GetVault().Sessions.RemoveInviteSession(session.GetUser(), index)
 
 	response.WriteHeader(200)
 }

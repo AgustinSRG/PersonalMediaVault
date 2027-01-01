@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	child_process_manager "github.com/AgustinSRG/go-child-process-manager"
 	"github.com/gorilla/mux"
 )
@@ -64,25 +66,25 @@ func InitializeTestVault() error {
 	if ffmpegVideoCodec == "" {
 		ffmpegVideoCodec = os.Getenv("H264_CODEC")
 		if ffmpegVideoCodec == "" {
-			ffmpegVideoCodec = FFMPEG_DEFAULT_CODEC
+			ffmpegVideoCodec = core.FFMPEG_DEFAULT_CODEC
 		}
 	}
 
-	SetFFMPEGBinaries(ffmpegPath, ffprobePath, ffmpegVideoCodec) // Set FFMPEG paths
+	core.SetFFMPEGBinaries(ffmpegPath, ffprobePath, ffmpegVideoCodec) // Set FFMPEG paths
 
 	if os.Getenv("LOG_DEBUG") == "YES" {
-		SetDebugLogEnabled(true) // Log debug mode
+		utils.SetDebugLogEnabled(true) // Log debug mode
 	}
 
 	if os.Getenv("LOG_REQUESTS") == "YES" {
-		SetRequestLogEnabled(true) // Log requests
+		utils.SetRequestLogEnabled(true) // Log requests
 	}
 
-	SetTempFilesPath(path.Join("test-vault", "temp"))
+	core.SetTempFilesPath(path.Join("test-vault", "temp"))
 
-	ClearTemporalFilesPath()
+	core.ClearTemporalFilesPath()
 
-	vault := Vault{}
+	vault := core.Vault{}
 	err = vault.Initialize("test-vault", 2)
 
 	if err != nil {
@@ -91,27 +93,27 @@ func InitializeTestVault() error {
 
 	testVaultInitialized = true
 
-	GLOBAL_VAULT = &vault
+	core.SetVault(&vault)
 
-	SetUnencryptedTempFilesPath("temp")
+	core.SetUnencryptedTempFilesPath("temp")
 
-	ClearUnencryptedTempFilesPath()
+	core.ClearUnencryptedTempFilesPath()
 
 	apiRouter = RunHTTPServer("", "", true)
 
 	initialUser := os.Getenv("VAULT_INITIAL_USER")
 
 	if initialUser == "" {
-		initialUser = VAULT_DEFAULT_USER
+		initialUser = core.VAULT_DEFAULT_USER
 	}
 
 	initialPassword := os.Getenv("VAULT_INITIAL_PASSWORD")
 
 	if initialPassword == "" {
-		initialPassword = VAULT_DEFAULT_PASSWORD
+		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
-	key, _, _, err := vault.credentials.UnlockVault(initialUser, initialPassword)
+	key, _, _, err := vault.Credentials.UnlockVault(initialUser, initialPassword)
 
 	if err != nil {
 		return err
