@@ -44,6 +44,14 @@
                 </button>
             </div>
         </div>
+
+        <LoadingStatusModal
+            v-if="busyDisplay"
+            v-model:display="busyDisplay"
+            :message="$t('The process of adding the media to the list is still in progress')"
+        ></LoadingStatusModal>
+
+        <ErrorMessageModal v-if="errorDisplay" v-model:display="errorDisplay" :message="error"></ErrorMessageModal>
     </ModalDialogContainer>
 </template>
 
@@ -58,6 +66,16 @@ import { useI18n } from "@/composables/use-i18n";
 import { useModal } from "@/composables/use-modal";
 import { usePagePreferences } from "@/composables/use-page-preferences";
 import { getUniqueStringId } from "@/utils/unique-id.ts";
+import { apiRelatedMediaAdd } from "@/api/api-media-related";
+import { refreshRelatedMedia } from "@/global-state/related-media";
+import { showSnackBar } from "@/global-state/snack-bar";
+import { makeApiRequest } from "@asanrom/request-browser";
+import { useRequestId } from "@/composables/use-request-id";
+import { useCommonRequestErrors } from "@/composables/use-common-request-errors";
+import { clearNamedTimeout, setNamedTimeout } from "@/utils/named-timeouts";
+import { LOADER_DISPLAY_DELAY } from "@/constants";
+import ErrorMessageModal from "@/components/modals/common/ErrorMessageModal.vue";
+import LoadingStatusModal from "@/components/modals/common/LoadingStatusModal.vue";
 
 // Translation function
 const { $t } = useI18n();
@@ -93,24 +111,91 @@ const props = defineProps({
 // Events
 const emit = defineEmits<{
     /**
-     * Emitted when media is added
-     * @param media The media element
-     * @param callback The callback to call in order to indicate the media was added
+     * Emitted when media is added, indicating the list needs refresh
      */
-    (e: "add-media", media: MediaListItem, callback: () => void): void;
+    (e: "refresh"): void;
 }>();
-
-/**
- * Call when the user selects a media element
- * @param m Media element
- * @param callback Callback
- */
-const selectMedia = (m: MediaListItem, callback: () => void) => {
-    emit("add-media", m, callback);
-};
 
 // Set of media elements not to show
 const mediaElements = computed(() => new Set<number>((props.relatedMedia || []).map((e) => e.id).concat(props.mid)));
+
+// Busy status
+const busy = ref(false);
+
+// Busy display status
+const busyDisplay = ref(false);
+
+// Busy request ID
+const busyRequestId = useRequestId();
+
+// Request error
+const { error, errorDisplay, setError, unauthorized, badRequest, accessDenied, notFound, serverError, networkError } =
+    useCommonRequestErrors();
+
+/**
+ * Performs the request to add a media element
+ * @param media Media element
+ * @param callback Callback
+ */
+const selectMedia = (media: MediaListItem, callback: () => void) => {
+    if (busy.value) {
+        return;
+    }
+
+    const rMediaId = props.mid;
+
+    busy.value = true;
+
+    setNamedTimeout(busyRequestId, LOADER_DISPLAY_DELAY, () => {
+        busyDisplay.value = true;
+    });
+
+    makeApiRequest(apiRelatedMediaAdd(rMediaId, media.id))
+        .onSuccess(() => {
+            clearNamedTimeout(busyRequestId);
+
+            busy.value = false;
+            busyDisplay.value = false;
+
+            showSnackBar($t("Successfully added to related media"));
+
+            refreshRelatedMedia();
+
+            callback();
+
+            emit("refresh");
+        })
+        .onRequestError((err, handleErr) => {
+            clearNamedTimeout(busyRequestId);
+
+            busy.value = false;
+            busyDisplay.value = false;
+
+            handleErr(err, {
+                unauthorized,
+                maxSizeReached: () => {
+                    setError($t("The related media list reached the limit of 256 elements."));
+                },
+                badRequest,
+                accessDenied,
+                notFound: () => {
+                    notFound();
+                    refreshRelatedMedia();
+                },
+                serverError,
+                networkError,
+            });
+        })
+        .onUnexpectedError((err) => {
+            clearNamedTimeout(busyRequestId);
+
+            busy.value = false;
+            busyDisplay.value = false;
+
+            console.error(err);
+            setError(err.message);
+        });
+};
 
 // Page preferences
 const { pageSize, rowSize, rowSizeMin, minItemSize, maxItemSize, padding, displayTitles, roundedCorners } = usePagePreferences("search");

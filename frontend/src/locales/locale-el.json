@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "Τα μέσα εκκρεμούν ακόμη για κωδικοποίηση. Η εργασία θα ξεκινήσει το συντομότερο δυνατό.",
     "The media vault is locked": "Η θυρίδα πολυμέσων είναι κλειδωμένη",
     "The passwords do not match": "Οι κωδικοί δεν ταιριάζουν",
+    "The process of adding the media to the album is still in progress": "Η διαδικασία προσθήκης των αρχείων πολυμέσων στο άλμπουμ βρίσκεται ακόμη σε εξέλιξη",
+    "The process of adding the media to the list is still in progress": "Η διαδικασία προσθήκης των αρχείων πολυμέσων στη λίστα βρίσκεται ακόμη σε εξέλιξη",
     "The related media list reached the limit of 256 elements.": "Η λίστα σχετικών μέσων έφτασε το όριο των 256 στοιχείων.",
     "The row reached the limit of 256 elements. Please, consider using another row.": "Η σειρά έφτασε στο όριο των 256 στοιχείων. Παρακαλούμε, σκεφτείτε να χρησιμοποιήσετε μια άλλη σειρά.",
     "The selected album was not found": "Το επιλεγμένο άλμπουμ δεν βρέθηκε",

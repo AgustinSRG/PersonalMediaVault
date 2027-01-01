@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "मीडिया को अभी भी एनकोड किया जाना बाकी है। यथाशीघ्र कार्य प्रारंभ होगा।",
     "The media vault is locked": "मीडिया तिजोरी पर ताला लगा दिया गया है",
     "The passwords do not match": "पासवर्ड मेल नहीं खाया",
+    "The process of adding the media to the album is still in progress": "एल्बम में मीडिया जोड़ने की प्रक्रिया अभी चल रही है",
+    "The process of adding the media to the list is still in progress": "सूची में मीडिया जोड़ने की प्रक्रिया अभी चल रही है",
     "The related media list reached the limit of 256 elements.": "संबंधित मीडिया सूची 256 आइटम की सीमा तक पहुँच गई है।",
     "The row reached the limit of 256 elements. Please, consider using another row.": "पंक्ति 256 तत्वों की सीमा तक पहुँच गई है। कृपया, किसी अन्य पंक्ति का उपयोग करने पर विचार करें।",
     "The selected album was not found": "चयनित एल्बम नहीं मिला",

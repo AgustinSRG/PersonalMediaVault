@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "Els mitjans encara estan pendents de codificar. La tasca començarà tan aviat com sigui possible.",
     "The media vault is locked": "La volta de mitjans està bloquejada",
     "The passwords do not match": "Les contrasenyes no coincideixen",
+    "The process of adding the media to the album is still in progress": "El procés d'afegir els elements multimèdia a l'àlbum encara està en curs",
+    "The process of adding the media to the list is still in progress": "El procés d'afegir els elements multimèdia a la llista encara està en curs",
     "The related media list reached the limit of 256 elements.": "La llista de continguts relacionats ha arribat al límit de 256 elements.",
     "The row reached the limit of 256 elements. Please, consider using another row.": "La fila ha arribat al límit de 256 elements. Si us plau, considereu utilitzar una altra fila.",
     "The selected album was not found": "L'àlbum seleccionat no s'ha trobat",

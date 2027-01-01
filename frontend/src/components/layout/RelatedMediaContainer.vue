@@ -148,7 +148,7 @@
             v-model:display="displayUpload"
             :mid="relatedMediaId"
             :related-media="relatedMediaList"
-            @add-media="onAddMedia"
+            @refresh="refreshRelatedMedia"
         ></AddRelatedMediaModal>
 
         <RelatedMediaGoToPosModal v-if="displayGoPos" v-model:display="displayGoPos"></RelatedMediaGoToPosModal>
@@ -167,8 +167,8 @@
 </template>
 
 <script setup lang="ts">
-import { apiRelatedMediaAdd, apiRelatedMediaMove, apiRelatedMediaRemove } from "@/api/api-media-related";
-import type { MediaListItem, PositionedMediaListItem } from "@/api/models";
+import { apiRelatedMediaMove, apiRelatedMediaRemove } from "@/api/api-media-related";
+import type { PositionedMediaListItem } from "@/api/models";
 import { onApplicationEvent } from "@/composables/on-app-event";
 import { onDocumentEvent } from "@/composables/on-document-event";
 import { useCommonRequestErrors } from "@/composables/use-common-request-errors";
@@ -549,44 +549,6 @@ const changeMediaPos = (i: number) => {
 // Request error
 const { error, errorDisplay, setError, unauthorized, badRequest, accessDenied, notFound, serverError, networkError } =
     useCommonRequestErrors();
-
-/**
- * Performs the request to add a media element
- * @param media Media element
- * @param callback Callback
- */
-const onAddMedia = (media: MediaListItem, callback: () => void) => {
-    const rMediaId = relatedMediaId.value;
-
-    makeApiRequest(apiRelatedMediaAdd(rMediaId, media.id))
-        .onSuccess(() => {
-            showSnackBar($t("Successfully added to related media"));
-
-            refreshRelatedMedia();
-
-            callback();
-        })
-        .onRequestError((err, handleErr) => {
-            handleErr(err, {
-                unauthorized,
-                maxSizeReached: () => {
-                    setError($t("The related media list reached the limit of 256 elements."));
-                },
-                badRequest,
-                accessDenied,
-                notFound: () => {
-                    notFound();
-                    refreshRelatedMedia();
-                },
-                serverError,
-                networkError,
-            });
-        })
-        .onUnexpectedError((err) => {
-            console.error(err);
-            setError(err.message);
-        });
-};
 
 /**
  * Performs the request to move a media

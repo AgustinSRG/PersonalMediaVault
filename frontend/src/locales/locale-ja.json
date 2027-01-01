@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "メディアはまだエンコードが保留中です。 タスクはできるだけ早く開始されます。",
     "The media vault is locked": "メディア保管庫がロックされています",
     "The passwords do not match": "パスワードが一致しません",
+    "The process of adding the media to the album is still in progress": "メディアをアルバムに追加する処理は、現在進行中です。",
+    "The process of adding the media to the list is still in progress": "メディアをリストに追加する処理は、現在進行中です。",
     "The related media list reached the limit of 256 elements.": "関連メディアリストが上限の256件に達しました。",
     "The row reached the limit of 256 elements. Please, consider using another row.": "行の要素数が上限の 256 に達しました。別の行の使用を検討してください。",
     "The selected album was not found": "選択したアルバムが見つかりませんでした",

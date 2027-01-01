@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "El recurso multimedia se encuentra pendiente de ser codificado. La tarea comenzará tan pronto como sea posible.",
     "The media vault is locked": "La galería multimedia está bloqueada",
     "The passwords do not match": "Las contraseñas no coinciden",
+    "The process of adding the media to the album is still in progress": "El proceso de añadir el contenido multimedia al álbum sigue en curso.",
+    "The process of adding the media to the list is still in progress": "El proceso de añadir el contenido multimedia a la lista sigue en curso.",
     "The related media list reached the limit of 256 elements.": "La lista de contenidos relacionados ha alcanzado el límite de 256 elementos.",
     "The row reached the limit of 256 elements. Please, consider using another row.": "La fila alcanzó el límite de 256 elementos. Considere usar otra fila.",
     "The selected album was not found": "No se ha encontrado el album seleccionado en la galería",

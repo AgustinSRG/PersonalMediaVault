@@ -66,13 +66,19 @@
             </div>
         </div>
 
+        <LoadingStatusModal
+            v-if="busyDisplay"
+            v-model:display="busyDisplay"
+            :message="$t('The process of adding the media to the album is still in progress')"
+        ></LoadingStatusModal>
+
         <ErrorMessageModal v-if="errorDisplay" v-model:display="errorDisplay" :message="error"></ErrorMessageModal>
     </ModalDialogContainer>
 </template>
 
 <script setup lang="ts">
 import ModalDialogContainer from "@/components/modals/common/ModalDialogContainer.vue";
-import { defineAsyncComponent, ref, useTemplateRef } from "vue";
+import { ref, useTemplateRef } from "vue";
 import PageSearch from "@/components/pages/PageSearch.vue";
 import PageUpload from "@/components/pages/PageUpload.vue";
 import { makeApiRequest } from "@asanrom/request-browser";
@@ -87,10 +93,11 @@ import { showSnackBar } from "@/global-state/snack-bar";
 import { refreshAlbumsList } from "@/global-state/albums";
 import { indicateAlbumMetadataChanged } from "@/global-state/album";
 import { getUniqueStringId } from "@/utils/unique-id.ts";
-
-const ErrorMessageModal = defineAsyncComponent({
-    loader: () => import("@/components/modals/common/ErrorMessageModal.vue"),
-});
+import { useRequestId } from "@/composables/use-request-id";
+import { clearNamedTimeout, setNamedTimeout } from "@/utils/named-timeouts";
+import { LOADER_DISPLAY_DELAY } from "@/constants";
+import ErrorMessageModal from "@/components/modals/common/ErrorMessageModal.vue";
+import LoadingStatusModal from "@/components/modals/common/LoadingStatusModal.vue";
 
 // Translation function
 const { $t } = useI18n();
@@ -135,6 +142,12 @@ const changeToSearch = () => {
 // Busy status
 const busy = ref(false);
 
+// Busy display status
+const busyDisplay = ref(false);
+
+// Busy request ID
+const busyRequestId = useRequestId();
+
 // Request error
 const { error, errorDisplay, setError, unauthorized, badRequest, accessDenied, notFound, serverError, networkError } =
     useCommonRequestErrors();
@@ -153,9 +166,16 @@ const selectMedia = (m: MediaListItem, callback: () => void) => {
 
     busy.value = true;
 
+    setNamedTimeout(busyRequestId, LOADER_DISPLAY_DELAY, () => {
+        busyDisplay.value = true;
+    });
+
     makeApiRequest(apiAlbumsAddMediaToAlbum(albumId, m.id))
         .onSuccess(() => {
+            clearNamedTimeout(busyRequestId);
+
             busy.value = false;
+            busyDisplay.value = false;
 
             showSnackBar($t("Successfully added to album"));
 
@@ -164,7 +184,10 @@ const selectMedia = (m: MediaListItem, callback: () => void) => {
             callback();
         })
         .onRequestError((err, handleErr) => {
+            clearNamedTimeout(busyRequestId);
+
             busy.value = false;
+            busyDisplay.value = false;
 
             handleErr(err, {
                 unauthorized,
@@ -182,7 +205,11 @@ const selectMedia = (m: MediaListItem, callback: () => void) => {
             });
         })
         .onUnexpectedError((err) => {
+            clearNamedTimeout(busyRequestId);
+
             busy.value = false;
+            busyDisplay.value = false;
+
             console.error(err);
             setError(err.message);
         });

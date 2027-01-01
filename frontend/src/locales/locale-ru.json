@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "СМИ все еще ожидают кодирования. Задача начнется как можно скорее.",
     "The media vault is locked": "Хранилище мультимедиа заблокировано",
     "The passwords do not match": "Пароли не совпадают",
+    "The process of adding the media to the album is still in progress": "Процесс добавления медиафайлов в альбом всё ещё продолжается",
+    "The process of adding the media to the list is still in progress": "Процесс добавления медиафайлов в список всё ещё продолжается",
     "The related media list reached the limit of 256 elements.": "Список сопутствующих материалов достиг предела в 256 элементов.",
     "The row reached the limit of 256 elements. Please, consider using another row.": "В строке достигнут предел в 256 элементов. Пожалуйста, рассмотрите возможность использования другой строки.",
     "The selected album was not found": "Выбранный альбом не найден",

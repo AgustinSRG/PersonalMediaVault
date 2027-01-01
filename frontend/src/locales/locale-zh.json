@@ -625,6 +625,8 @@
     "The media is still pending to be encoded. The task will start as soon as possible.": "媒体仍待编码。 任务将尽快开始。",
     "The media vault is locked": "媒体库已锁定",
     "The passwords do not match": "密码不匹配",
+    "The process of adding the media to the album is still in progress": "正在将媒体添加到相册中",
+    "The process of adding the media to the list is still in progress": "正在将媒体添加到列表中",
     "The related media list reached the limit of 256 elements.": "相关媒体列表已达到 256 个项目的上限。",
     "The row reached the limit of 256 elements. Please, consider using another row.": "此行已达到 256 个元素的限制。请考虑使用其他行。",
     "The selected album was not found": "找不到所选相册",
