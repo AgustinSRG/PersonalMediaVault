@@ -634,6 +634,7 @@ export function navigationGoToRelatedMedia(relatedMediaId: number) {
  */
 export function navigationClickOnAlbumByMedia(albumId: number, mediaId: number) {
     NavigationState.album = albumId;
+    NavigationState.relatedMediaId = -1;
     NavigationState.media = mediaId;
     NavigationState.search = "";
     NavigationState.page = "home";
