@@ -11,8 +11,8 @@ import (
 
 // Manages an index file of the vault
 type VaultMainIndex struct {
-	file string         // path to the index file
-	lock *ReadWriteLock // Lock to control access of threads
+	file string               // path to the index file
+	lock *utils.ReadWriteLock // Lock to control access of threads
 }
 
 // Resource given when a write operation is requested
@@ -37,7 +37,7 @@ func (vmi *VaultMainIndex) GetWritePendingFile() string {
 // file - Path to the index file to manage
 func (vmi *VaultMainIndex) Initialize(file string) error {
 	vmi.file = file
-	vmi.lock = CreateReadWriteLock()
+	vmi.lock = utils.CreateReadWriteLock()
 
 	if _, err := os.Stat(file); err == nil {
 		return nil // File exists

@@ -13,7 +13,7 @@
 //  5 - Copy temp files into original files
 //  6 - EndWrite()
 
-package main
+package utils
 
 import (
 	"sync"

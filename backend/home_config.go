@@ -109,7 +109,7 @@ func (config *HomePageConfiguration) FindGroup(id uint64) int {
 type HomePageConfigManager struct {
 	file  string                 // Home page config file
 	cache *HomePageConfiguration // Cache
-	lock  *ReadWriteLock         // Lock to control access to the file
+	lock  *utils.ReadWriteLock   // Lock to control access to the file
 }
 
 // Initializes home page config manager
@@ -117,7 +117,7 @@ type HomePageConfigManager struct {
 func (uc *HomePageConfigManager) Initialize(base_path string) {
 	uc.cache = nil
 	uc.file = path.Join(base_path, "home_page.pmv")
-	uc.lock = CreateReadWriteLock()
+	uc.lock = utils.CreateReadWriteLock()
 }
 
 // Reads home page config

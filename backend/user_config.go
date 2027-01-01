@@ -97,9 +97,9 @@ type UserConfig struct {
 
 // User configuration manager
 type UserConfigManager struct {
-	file  string         // User config file
-	cache *UserConfig    // Cache
-	lock  *ReadWriteLock // Lock to control access to the file
+	file  string               // User config file
+	cache *UserConfig          // Cache
+	lock  *utils.ReadWriteLock // Lock to control access to the file
 }
 
 // Initializes user config manager
@@ -107,7 +107,7 @@ type UserConfigManager struct {
 func (uc *UserConfigManager) Initialize(base_path string) {
 	uc.cache = nil
 	uc.file = path.Join(base_path, "user_config.pmv")
-	uc.lock = CreateReadWriteLock()
+	uc.lock = utils.CreateReadWriteLock()
 }
 
 // Reads user config

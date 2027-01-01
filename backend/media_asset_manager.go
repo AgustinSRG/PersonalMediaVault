@@ -164,7 +164,7 @@ func (mm *MediaAssetsManager) AcquireMediaResource(media_id uint64) *MediaAsset 
 	newAsset := MediaAsset{
 		id:        media_id,
 		path:      mm.ResolveMediaPath(media_id),
-		lock:      CreateReadWriteLock(),
+		lock:      utils.CreateReadWriteLock(),
 		use_count: 1,
 		mu:        &sync.Mutex{},
 		files:     make(map[uint64]*MediaAssetFile),

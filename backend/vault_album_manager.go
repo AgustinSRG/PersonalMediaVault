@@ -72,7 +72,7 @@ func (data *VaultAlbumsData) GetThumbnailsIdMap() map[uint64]bool {
 type AlbumThumbnailAsset struct {
 	id uint64 // File ID
 
-	lock *ReadWriteLock // Lock to control read/write operations
+	lock *utils.ReadWriteLock // Lock to control read/write operations
 
 	use_count int32 // Counter of threads accessing the file
 }
@@ -82,8 +82,8 @@ type VaultAlbumsManager struct {
 	path        string // Vault path
 	albums_file string // Path to the albums data file
 
-	cache *VaultAlbumsData // Cache
-	lock  *ReadWriteLock   // Lock to control access to the file
+	cache *VaultAlbumsData     // Cache
+	lock  *utils.ReadWriteLock // Lock to control access to the file
 
 	thumbnails   map[uint64]*AlbumThumbnailAsset // Files that the media asset has
 	thumbnailsMu *sync.Mutex
@@ -99,7 +99,7 @@ func (am *VaultAlbumsManager) Initialize(base_path string) {
 
 	am.cache = nil
 
-	am.lock = CreateReadWriteLock()
+	am.lock = utils.CreateReadWriteLock()
 
 	am.thumbnails = make(map[uint64]*AlbumThumbnailAsset)
 	am.thumbnailsMu = &sync.Mutex{}
@@ -653,7 +653,7 @@ func (am *VaultAlbumsManager) GetThumbnailAssetPath(asset_id uint64) string {
 //	1 - True if the asset was acquired, false if the asset was deleted
 //	2 - The full path to the asset file
 //	3 - The lock to control access to the file
-func (am *VaultAlbumsManager) AcquireThumbnailAsset(asset_id uint64) (bool, string, *ReadWriteLock) {
+func (am *VaultAlbumsManager) AcquireThumbnailAsset(asset_id uint64) (bool, string, *utils.ReadWriteLock) {
 	am.thumbnailsMu.Lock()
 	defer am.thumbnailsMu.Unlock()
 
@@ -666,7 +666,7 @@ func (am *VaultAlbumsManager) AcquireThumbnailAsset(asset_id uint64) (bool, stri
 
 	f := AlbumThumbnailAsset{
 		id:        asset_id,
-		lock:      CreateReadWriteLock(),
+		lock:      utils.CreateReadWriteLock(),
 		use_count: 1,
 	}
 

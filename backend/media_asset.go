@@ -30,8 +30,8 @@ const (
 type MediaAsset struct {
 	id uint64 // Media ID
 
-	path string         // Path of the media asset in disk
-	lock *ReadWriteLock // Lock to control read/write operations
+	path string               // Path of the media asset in disk
+	lock *utils.ReadWriteLock // Lock to control read/write operations
 
 	use_count int32 // Counter of threads accessing the asset
 
@@ -46,7 +46,7 @@ type MediaAsset struct {
 type MediaAssetFile struct {
 	id uint64 // File ID
 
-	lock *ReadWriteLock // Lock to control read/write operations
+	lock *utils.ReadWriteLock // Lock to control read/write operations
 
 	use_count int32 // Counter of threads accessing the file
 
@@ -466,7 +466,7 @@ func (media *MediaAsset) GetAssetPath(asset_id uint64, asset_type string) string
 //	1 - True if the asset was acquired, false if the asset was deleted
 //	2 - The full path to the asset file
 //	3 - The lock to control access to the file
-func (media *MediaAsset) AcquireAsset(asset_id uint64, asset_type string) (bool, string, *ReadWriteLock) {
+func (media *MediaAsset) AcquireAsset(asset_id uint64, asset_type string) (bool, string, *utils.ReadWriteLock) {
 	media.mu.Lock()
 	defer media.mu.Unlock()
 
@@ -483,7 +483,7 @@ func (media *MediaAsset) AcquireAsset(asset_id uint64, asset_type string) (bool,
 
 	f := MediaAssetFile{
 		id:         asset_id,
-		lock:       CreateReadWriteLock(),
+		lock:       utils.CreateReadWriteLock(),
 		use_count:  1,
 		waiting:    false,
 		wait_group: nil,

@@ -1,6 +1,6 @@
 // Tests for RW-Lock
 
-package main
+package utils
 
 import (
 	"sync"

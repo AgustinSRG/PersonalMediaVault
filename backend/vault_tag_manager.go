@@ -20,9 +20,9 @@ import (
 type VaultTagManager struct {
 	path string // Vault path
 
-	tag_list_file string            // Path to the tag list file
-	cache         *VaultTagListData // Cache
-	tag_list_lock *ReadWriteLock    // Lock to control access to the file
+	tag_list_file string               // Path to the tag list file
+	cache         *VaultTagListData    // Cache
+	tag_list_lock *utils.ReadWriteLock // Lock to control access to the file
 
 	indexes map[uint64]*VaultTagIndexEntry // Indexes for each tag
 
@@ -102,7 +102,7 @@ func (tm *VaultTagManager) Initialize(base_path string) error {
 	tm.path = base_path
 	tm.tag_list_file = path.Join(base_path, "tag_list.pmv")
 	tm.cache = nil
-	tm.tag_list_lock = CreateReadWriteLock()
+	tm.tag_list_lock = utils.CreateReadWriteLock()
 	tm.lock = &sync.Mutex{}
 	tm.indexes = make(map[uint64]*VaultTagIndexEntry)
 
