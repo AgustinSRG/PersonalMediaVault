@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strconv"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	"github.com/gorilla/mux"
 )
@@ -46,7 +47,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 	}
 
 	filename := vars["filename"]
-	ext := GetExtensionFromFileName(filename)
+	ext := utils.GetExtensionFromFileName(filename)
 	mimeType := "application/octet-stream"
 
 	switch ext {
@@ -73,7 +74,7 @@ func api_handleAlbumThumbnailAssetGet(response http.ResponseWriter, request *htt
 
 	asset_lock.StartRead() // Start reading the asset
 
-	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, FILE_PERMISSION)
+	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, utils.FILE_PERMISSION)
 
 	if err != nil {
 		asset_lock.EndRead()
@@ -273,7 +274,7 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Write to temp file
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -394,10 +395,10 @@ func api_editAlbumThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Ensure path exists
 	parentPath := filepath.Dir(asset_path)
-	_ = os.MkdirAll(parentPath, FOLDER_PERMISSION)
+	_ = os.MkdirAll(parentPath, utils.FOLDER_PERMISSION)
 
 	// Move temp file
-	err = RenameAndReplace(thumb_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(thumb_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 

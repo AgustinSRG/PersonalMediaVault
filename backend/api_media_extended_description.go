@@ -10,6 +10,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type MediaAPIEditDescriptionBody struct {
@@ -123,7 +125,7 @@ func api_setDescription(response http.ResponseWriter, request *http.Request) {
 		asset_lock.StartWrite()
 
 		// Move temp file
-		err = RenameAndReplace(desc_encrypted_file, asset_path)
+		err = utils.RenameAndReplace(desc_encrypted_file, asset_path)
 
 		asset_lock.EndWrite()
 

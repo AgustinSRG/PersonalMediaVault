@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	"github.com/gorilla/mux"
 )
@@ -49,7 +50,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 	}
 
 	filename := vars["filename"]
-	ext := GetExtensionFromFileName(filename)
+	ext := utils.GetExtensionFromFileName(filename)
 	mimeType := "application/octet-stream"
 
 	switch ext {
@@ -119,7 +120,7 @@ func api_handleAssetGet(response http.ResponseWriter, request *http.Request) {
 
 	asset_lock.StartRead() // Start reading the asset
 
-	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, FILE_PERMISSION)
+	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, session.key, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogDebug("Error reading asset file (" + asset_path + "): " + err.Error())
@@ -336,7 +337,7 @@ func api_handleAssetVideoPreviews(response http.ResponseWriter, request *http.Re
 
 	asset_lock.StartRead()
 
-	s, err := encrypted_storage.CreateMultiFilePackReadStream(asset_path, FILE_PERMISSION)
+	s, err := encrypted_storage.CreateMultiFilePackReadStream(asset_path, utils.FILE_PERMISSION)
 
 	if err != nil {
 		asset_lock.EndRead()

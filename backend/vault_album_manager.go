@@ -12,6 +12,8 @@ import (
 	"time"
 
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 const ALBUM_MAX_SIZE = 1024
@@ -105,7 +107,7 @@ func (am *VaultAlbumsManager) Initialize(base_path string) {
 	am.thumbnail_cache = makeThumbnailCache()
 
 	// Make thumbnails folder if not present
-	_ = os.MkdirAll(path.Join(base_path, "thumb_album"), FOLDER_PERMISSION)
+	_ = os.MkdirAll(path.Join(base_path, "thumb_album"), utils.FOLDER_PERMISSION)
 }
 
 // Reads albums list data
@@ -215,7 +217,7 @@ func (am *VaultAlbumsManager) EndWrite(data *VaultAlbumsData, key []byte) error 
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -224,7 +226,7 @@ func (am *VaultAlbumsManager) EndWrite(data *VaultAlbumsData, key []byte) error 
 	// Save to original file
 	am.lock.StartWrite()
 
-	err = RenameAndReplace(tmpFile, am.albums_file)
+	err = utils.RenameAndReplace(tmpFile, am.albums_file)
 
 	am.cache = data
 
@@ -458,7 +460,7 @@ func (am *VaultAlbumsManager) SetAlbumList(album_id uint64, media_list []uint64,
 		return false, nil // Not found
 	}
 
-	data.Albums[album_id].List = AlbumListPruneRepeatedElements(media_list)
+	data.Albums[album_id].List = utils.IdListPruneRepeatedElements(media_list)
 	data.Albums[album_id].LastModified = time.Now().UnixMilli()
 
 	err = am.EndWrite(data, key)

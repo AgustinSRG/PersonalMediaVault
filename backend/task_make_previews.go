@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 )
 
@@ -128,7 +129,7 @@ func (task *ActiveTask) RunGeneratePreviews(vault *Vault) {
 
 	originalTemp := path.Join(tempFolder, "original")
 
-	f, err := os.OpenFile(originalTemp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, FILE_PERMISSION)
+	f, err := os.OpenFile(originalTemp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogTaskError(task.definition.Id, "Error: "+err.Error())
@@ -144,7 +145,7 @@ func (task *ActiveTask) RunGeneratePreviews(vault *Vault) {
 
 	asset_lock.StartRead()
 
-	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, task.session.key, FILE_PERMISSION)
+	s, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, task.session.key, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogTaskError(task.definition.Id, "Error: "+err.Error())
@@ -364,7 +365,7 @@ func (task *ActiveTask) RunGeneratePreviews(vault *Vault) {
 
 	encrypted_temp := GetTemporalFileName("pma", true)
 
-	ws, err := encrypted_storage.CreateMultiFilePackWriteStream(encrypted_temp, FILE_PERMISSION)
+	ws, err := encrypted_storage.CreateMultiFilePackWriteStream(encrypted_temp, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogTaskError(task.definition.Id, "Error: "+err.Error())
@@ -496,7 +497,7 @@ func (task *ActiveTask) RunGeneratePreviews(vault *Vault) {
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(encrypted_temp, asset_path)
+	err = utils.RenameAndReplace(encrypted_temp, asset_path)
 
 	asset_lock.EndWrite()
 

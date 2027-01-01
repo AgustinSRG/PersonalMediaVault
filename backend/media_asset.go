@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 )
 
@@ -209,7 +210,7 @@ func (meta *MediaMetadata) GetUsedAssetIdSet() map[uint64]bool {
 // fps - Frames per second
 func (media *MediaAsset) CreateNewMediaAsset(key []byte, media_type MediaType, title string, duration float64, width int32, height int32, fps int32) error {
 	// Create the folder
-	err := os.MkdirAll(media.path, FOLDER_PERMISSION)
+	err := os.MkdirAll(media.path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -272,7 +273,7 @@ func (media *MediaAsset) CreateNewMediaAsset(key []byte, media_type MediaType, t
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -281,7 +282,7 @@ func (media *MediaAsset) CreateNewMediaAsset(key []byte, media_type MediaType, t
 	// Save to original file
 	media.lock.StartWrite()
 
-	err = RenameAndReplace(tmpFile, path.Join(media.path, "meta.pmv"))
+	err = utils.RenameAndReplace(tmpFile, path.Join(media.path, "meta.pmv"))
 
 	return err
 }
@@ -410,7 +411,7 @@ func (media *MediaAsset) EndWrite(data *MediaMetadata, key []byte, hasFullLock b
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -421,7 +422,7 @@ func (media *MediaAsset) EndWrite(data *MediaMetadata, key []byte, hasFullLock b
 		media.lock.StartWrite()
 	}
 
-	err = RenameAndReplace(tmpFile, path.Join(media.path, "meta.pmv"))
+	err = utils.RenameAndReplace(tmpFile, path.Join(media.path, "meta.pmv"))
 
 	// LogDebug("WRITE META: " + string(jsonData))
 

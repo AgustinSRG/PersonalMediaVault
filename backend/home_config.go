@@ -10,6 +10,8 @@ import (
 	"path"
 
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Media element
@@ -578,7 +580,7 @@ func (hpc *HomePageConfigManager) finishWrite(data *HomePageConfiguration, key [
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -587,7 +589,7 @@ func (hpc *HomePageConfigManager) finishWrite(data *HomePageConfiguration, key [
 	// Save to original file
 	hpc.lock.StartWrite()
 
-	err = RenameAndReplace(tmpFile, hpc.file)
+	err = utils.RenameAndReplace(tmpFile, hpc.file)
 
 	hpc.cache = data
 

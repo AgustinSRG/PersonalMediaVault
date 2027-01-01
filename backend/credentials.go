@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	"golang.org/x/term"
 )
@@ -118,7 +119,7 @@ func GetAuthConfirmationEnabled(e *bool) bool {
 // using the standard input
 // base_path - Path
 func InitializeCredentialsPath(base_path string) {
-	err := os.MkdirAll(base_path, FOLDER_PERMISSION)
+	err := os.MkdirAll(base_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		fmt.Println("Error: " + err.Error())
@@ -748,13 +749,13 @@ func (manager *VaultCredentialsManager) SaveCredentials() error {
 	tFile := GetTemporalFileName("json", true)
 
 	// Write file
-	err = os.WriteFile(tFile, jsonData, FILE_PERMISSION)
+	err = os.WriteFile(tFile, jsonData, utils.FILE_PERMISSION)
 	if err != nil {
 		return err
 	}
 
 	// Move to the original path
-	err = RenameAndReplace(tFile, manager.file)
+	err = utils.RenameAndReplace(tFile, manager.file)
 	if err != nil {
 		return err
 	}

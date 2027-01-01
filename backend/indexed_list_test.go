@@ -6,6 +6,8 @@ import (
 	"os"
 	"path"
 	"testing"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 func TestIndexedList(t *testing.T) {
@@ -18,7 +20,7 @@ func TestIndexedList(t *testing.T) {
 
 	test_path_base := path.Join(temp_files_path, "unit")
 
-	err = os.MkdirAll(test_path_base, FOLDER_PERMISSION)
+	err = os.MkdirAll(test_path_base, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		t.Error(err)

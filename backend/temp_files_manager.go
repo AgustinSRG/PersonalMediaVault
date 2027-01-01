@@ -8,6 +8,8 @@ import (
 	"path"
 	"sync"
 	"time"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 var (
@@ -25,7 +27,7 @@ func SetTempFilesPath(tempPath string) {
 	temp_files_path = tempPath
 
 	// Create path if not exists
-	err := os.MkdirAll(temp_files_path, FOLDER_PERMISSION)
+	err := os.MkdirAll(temp_files_path, utils.FOLDER_PERMISSION)
 	if err != nil {
 		LogError(err)
 	}
@@ -41,7 +43,7 @@ func SetUnencryptedTempFilesPath(unencryptedTempPath string) {
 	unencrypted_temp_files_path = unencryptedTempPath
 
 	// Create path if not exists
-	err := os.MkdirAll(unencrypted_temp_files_path, FOLDER_PERMISSION)
+	err := os.MkdirAll(unencrypted_temp_files_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -56,7 +58,7 @@ func ClearTemporalFilesPath() {
 		LogError(err)
 	}
 
-	err = os.MkdirAll(temp_files_path, FOLDER_PERMISSION)
+	err = os.MkdirAll(temp_files_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -65,7 +67,7 @@ func ClearTemporalFilesPath() {
 
 // Clears all unencrypted temp files
 func ClearUnencryptedTempFilesPath() {
-	err := os.MkdirAll(unencrypted_temp_files_path, FOLDER_PERMISSION)
+	err := os.MkdirAll(unencrypted_temp_files_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -136,7 +138,7 @@ func GetTemporalFolder(encrypted bool) (string, error) {
 
 	folderPath := path.Join(baseFolder, folderName)
 
-	err := os.MkdirAll(folderPath, FOLDER_PERMISSION)
+	err := os.MkdirAll(folderPath, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		return "", err

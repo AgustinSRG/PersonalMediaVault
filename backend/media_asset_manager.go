@@ -10,6 +10,8 @@ import (
 	"os"
 	"path"
 	"sync"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Data stored in disk needed to manage the media assets
@@ -114,7 +116,7 @@ func (mm *MediaAssetsManager) NextMediaId() (uint64, error) {
 
 	tmpFile := GetTemporalFileName("json", true)
 
-	err = os.WriteFile(tmpFile, jsonData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, jsonData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return 0, err
@@ -122,7 +124,7 @@ func (mm *MediaAssetsManager) NextMediaId() (uint64, error) {
 
 	// Save to original file
 
-	err = RenameAndReplace(tmpFile, mm.data_file)
+	err = utils.RenameAndReplace(tmpFile, mm.data_file)
 
 	if err != nil {
 		return 0, err

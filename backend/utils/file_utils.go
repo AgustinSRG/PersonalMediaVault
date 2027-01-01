@@ -1,6 +1,6 @@
-// Utils
+// File utils
 
-package main
+package utils
 
 import (
 	"errors"
@@ -15,9 +15,8 @@ import (
 )
 
 const (
-	FILE_PERMISSION          = 0600 // Read/Write
-	FOLDER_PERMISSION        = 0700 // Read/Write/Run
-	ENCRYPTED_BLOCK_MAX_SIZE = 5 * 1024 * 1024
+	FILE_PERMISSION   = 0600 // Read/Write
+	FOLDER_PERMISSION = 0700 // Read/Write/Run
 )
 
 // Copy file
@@ -148,36 +147,6 @@ func SwapFiles(file1 string, file2 string, swapFile string) error {
 	}
 
 	return err
-}
-
-// Checks if an album list has repeated elements, and removes them
-// list - The media IDs list
-// Returns the list without repeated elements
-func AlbumListPruneRepeatedElements(list []uint64) []uint64 {
-	m := make(map[uint64]struct{})
-	res := make([]uint64, 0)
-
-	for i := 0; i < len(list); i++ {
-		e := list[i]
-		_, repeated := m[e]
-
-		if repeated {
-			continue
-		}
-
-		res = append(res, e)
-		m[e] = struct{}{}
-	}
-
-	return res
-}
-
-func minInt64(a int64, b int64) int64 {
-	if a < b {
-		return a
-	} else {
-		return b
-	}
 }
 
 // RemoveFileIfExists deletes a file and ignores ErrNotExist.

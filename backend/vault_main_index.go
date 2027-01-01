@@ -5,6 +5,8 @@ package main
 import (
 	"errors"
 	"os"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Manages an index file of the vault
@@ -102,7 +104,7 @@ func (vmi *VaultMainIndex) prepareCopyFile(copyFile string) error {
 
 	tmpFile := GetTemporalFileName("index", true)
 
-	_, err = CopyFile(vmi.file, tmpFile)
+	_, err = utils.CopyFile(vmi.file, tmpFile)
 
 	if err != nil {
 		return err
@@ -170,7 +172,7 @@ func (vmi *VaultMainIndex) EndWrite(res *VaultIndexWriteResource) error {
 	vmi.lock.StartWrite()
 
 	// Swap files to apply changes in index file
-	err := SwapFiles(vmi.file, res.path, vmi.GetSwapFile())
+	err := utils.SwapFiles(vmi.file, res.path, vmi.GetSwapFile())
 
 	if err != nil {
 		vmi.lock.EndWrite()
@@ -207,7 +209,7 @@ func (vmi *VaultMainIndex) EndWrite(res *VaultIndexWriteResource) error {
 
 	// Once changes were copied, move to copy file
 
-	err = RenameAndReplace(res.path, vmi.GetCopyFile())
+	err = utils.RenameAndReplace(res.path, vmi.GetCopyFile())
 
 	if err != nil {
 		return err

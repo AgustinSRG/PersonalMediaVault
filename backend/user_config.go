@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 )
 
@@ -186,7 +187,7 @@ func (uc *UserConfigManager) Write(data *UserConfig, key []byte) error {
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -195,7 +196,7 @@ func (uc *UserConfigManager) Write(data *UserConfig, key []byte) error {
 	// Save to original file
 	uc.lock.StartWrite()
 
-	err = RenameAndReplace(tmpFile, uc.file)
+	err = utils.RenameAndReplace(tmpFile, uc.file)
 
 	uc.cache = data
 

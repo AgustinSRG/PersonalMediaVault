@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	sse_proto "github.com/AgustinSRG/PersonalMediaVault/semantic-search-engine/protocol/sse-proto-go"
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
 	child_process_manager "github.com/AgustinSRG/go-child-process-manager"
@@ -140,7 +141,7 @@ func CreateSemanticSearchSystem(config *SemanticSearchConfig, vaultPath string) 
 	}
 
 	// Ensure semantic_search folder exists
-	_ = os.MkdirAll(path.Join(vaultPath, "semantic_search"), FOLDER_PERMISSION)
+	_ = os.MkdirAll(path.Join(vaultPath, "semantic_search"), utils.FOLDER_PERMISSION)
 
 	return &SemanticSearchSystem{
 		sseBinPath:     config.SseBinPath,
@@ -687,7 +688,7 @@ func (s *SemanticSearchSystem) extractImageFromMedia(media_id uint64, assetId ui
 
 	asset_lock.StartRead() // Start reading the asset
 
-	rs, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, key, FILE_PERMISSION)
+	rs, err := encrypted_storage.CreateFileBlockEncryptReadStream(asset_path, key, utils.FILE_PERMISSION)
 
 	if err != nil {
 		asset_lock.EndRead()
@@ -714,7 +715,7 @@ func (s *SemanticSearchSystem) extractImageFromMedia(media_id uint64, assetId ui
 
 	tempFile := GetTemporalFileName(assetExtension, false)
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, utils.FILE_PERMISSION)
 
 	if err != nil {
 		rs.Close()

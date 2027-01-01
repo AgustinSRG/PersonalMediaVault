@@ -11,6 +11,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 func api_replaceMediaPreCheck(response http.ResponseWriter, request *http.Request) {
@@ -84,13 +86,13 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	fileName := part.FileName()
-	ext := GetExtensionFromFileName(fileName)
+	ext := utils.GetExtensionFromFileName(fileName)
 
 	tempFile := GetTemporalFileName("", false)
 
 	// Write to temp file
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -237,7 +239,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(media_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(media_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 

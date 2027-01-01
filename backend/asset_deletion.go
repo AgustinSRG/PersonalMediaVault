@@ -9,6 +9,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Asset deletion manager
@@ -49,7 +51,7 @@ func (m *AssetDeletionManager) ensureMarksFolderExists() string {
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			// Folder not found, create it
-			err = os.MkdirAll(pendingDeletionMarksPath, FOLDER_PERMISSION)
+			err = os.MkdirAll(pendingDeletionMarksPath, utils.FOLDER_PERMISSION)
 
 			if err != nil {
 				LogErrorMsg(fmt.Sprintf("Failed to create '%s': %s", pendingDeletionMarksPath, err.Error()))
@@ -74,7 +76,7 @@ func (m *AssetDeletionManager) ensureMarksFolderExists() string {
 			return pendingDeletionMarksPath
 		}
 
-		err = os.MkdirAll(pendingDeletionMarksPath, FOLDER_PERMISSION)
+		err = os.MkdirAll(pendingDeletionMarksPath, utils.FOLDER_PERMISSION)
 
 		if err != nil {
 			LogErrorMsg(fmt.Sprintf("Failed to create '%s': %s", pendingDeletionMarksPath, err.Error()))
@@ -150,7 +152,7 @@ func (m *AssetDeletionManager) handlePendingDeletionMark(pendingDeletionMarksPat
 
 			assetPath := GetMediaAssetPath(ResolveMediaPath(m.path, media_id), asset_id, ASSET_SINGLE_FILE)
 
-			err = RemoveFileIfExists(assetPath)
+			err = utils.RemoveFileIfExists(assetPath)
 
 			if err != nil {
 				LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", assetPath, err.Error()))
@@ -179,7 +181,7 @@ func (m *AssetDeletionManager) handlePendingDeletionMark(pendingDeletionMarksPat
 
 			assetPath := GetMediaAssetPath(ResolveMediaPath(m.path, media_id), asset_id, ASSET_MULTI_FILE)
 
-			err = RemoveFileIfExists(assetPath)
+			err = utils.RemoveFileIfExists(assetPath)
 
 			if err != nil {
 				LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", assetPath, err.Error()))
@@ -202,7 +204,7 @@ func (m *AssetDeletionManager) handlePendingDeletionMark(pendingDeletionMarksPat
 
 			assetPath := GetThumbnailAssetPath(m.path, asset_id)
 
-			err = RemoveFileIfExists(assetPath)
+			err = utils.RemoveFileIfExists(assetPath)
 
 			if err != nil {
 				LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", assetPath, err.Error()))
@@ -239,7 +241,7 @@ func createPendingDeletionMarkFile(markPath string) {
 // Creates the marker file for a pending deletion
 // Best effort: On error, just log it, do not block the process
 func removePendingDeletionMarkFile(markPath string) {
-	err := RemoveFileIfExists(markPath)
+	err := utils.RemoveFileIfExists(markPath)
 
 	if err != nil {
 		LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", markPath, err.Error()))
@@ -256,7 +258,7 @@ func (m *AssetDeletionManager) deleteAlbumThumbnailAssetBackground(asset_id uint
 		asset_lock.RequestWrite()
 		asset_lock.StartWrite()
 
-		err := RemoveFileIfExists(asset_path)
+		err := utils.RemoveFileIfExists(asset_path)
 
 		if err != nil {
 			LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", asset_path, err.Error()))
@@ -314,7 +316,7 @@ func (m *AssetDeletionManager) deleteMediaAssetFileBackground(media_id uint64, a
 	asset_lock.RequestWrite()
 	asset_lock.StartWrite()
 
-	err := RemoveFileIfExists(asset_path)
+	err := utils.RemoveFileIfExists(asset_path)
 
 	if err != nil {
 		LogErrorMsg(fmt.Sprintf("Failed to delete file '%s': %s", asset_path, err.Error()))

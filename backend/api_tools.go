@@ -16,6 +16,9 @@ import (
 	"strings"
 
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
+
+	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 const (
@@ -191,7 +194,7 @@ func GetClientIP(request *http.Request) string {
 func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_original bool, second_phase bool) (string, error) {
 	encrypted_file := GetTemporalFileName("pma", true)
 
-	f, err := os.OpenFile(file, os.O_RDONLY, FILE_PERMISSION)
+	f, err := os.OpenFile(file, os.O_RDONLY, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return "", err
@@ -205,7 +208,7 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 		return "", err
 	}
 
-	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, FILE_PERMISSION)
+	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, utils.FILE_PERMISSION)
 
 	if err != nil {
 		_ = f.Close()
@@ -213,7 +216,7 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 		return "", err
 	}
 
-	err = ws.Initialize(f_info.Size(), ENCRYPTED_BLOCK_MAX_SIZE, key)
+	err = ws.Initialize(f_info.Size(), core.ENCRYPTED_BLOCK_MAX_SIZE, key)
 
 	if err != nil {
 		_ = ws.Close()
@@ -301,7 +304,7 @@ func EncryptOriginalAssetFile(mid uint64, file string, key []byte, preserve_orig
 func EncryptAssetFile(file string, key []byte) (string, error) {
 	encrypted_file := GetTemporalFileName("pma", true)
 
-	f, err := os.OpenFile(file, os.O_RDONLY, FILE_PERMISSION)
+	f, err := os.OpenFile(file, os.O_RDONLY, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return "", err
@@ -315,7 +318,7 @@ func EncryptAssetFile(file string, key []byte) (string, error) {
 		return "", err
 	}
 
-	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, FILE_PERMISSION)
+	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, utils.FILE_PERMISSION)
 
 	if err != nil {
 		_ = f.Close()
@@ -323,7 +326,7 @@ func EncryptAssetFile(file string, key []byte) (string, error) {
 		return "", err
 	}
 
-	err = ws.Initialize(f_info.Size(), ENCRYPTED_BLOCK_MAX_SIZE, key)
+	err = ws.Initialize(f_info.Size(), core.ENCRYPTED_BLOCK_MAX_SIZE, key)
 
 	if err != nil {
 		_ = ws.Close()
@@ -380,14 +383,14 @@ func EncryptAssetFile(file string, key []byte) (string, error) {
 func EncryptAssetData(data []byte, key []byte) (string, error) {
 	encrypted_file := GetTemporalFileName("pma", true)
 
-	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, FILE_PERMISSION)
+	ws, err := encrypted_storage.CreateFileBlockEncryptWriteStream(encrypted_file, utils.FILE_PERMISSION)
 
 	if err != nil {
 
 		return "", err
 	}
 
-	err = ws.Initialize(int64(len(data)), ENCRYPTED_BLOCK_MAX_SIZE, key)
+	err = ws.Initialize(int64(len(data)), core.ENCRYPTED_BLOCK_MAX_SIZE, key)
 
 	if err != nil {
 		_ = ws.Close()

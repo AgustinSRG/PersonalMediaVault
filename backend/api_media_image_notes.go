@@ -10,6 +10,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type ImageNote struct {
@@ -144,7 +146,7 @@ func api_setImageNotes(response http.ResponseWriter, request *http.Request) {
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(notes_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(notes_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 

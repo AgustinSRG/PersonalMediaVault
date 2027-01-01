@@ -10,6 +10,8 @@ import (
 	"sort"
 	"sync"
 	"time"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Task manager status data
@@ -205,13 +207,13 @@ func (tm *TaskManager) SavePendingTasks() error {
 	tFile := GetTemporalFileName("json", true)
 
 	// Write file
-	err = os.WriteFile(tFile, jsonData, FILE_PERMISSION)
+	err = os.WriteFile(tFile, jsonData, utils.FILE_PERMISSION)
 	if err != nil {
 		return err
 	}
 
 	// Move to the original path
-	err = RenameAndReplace(tFile, tm.pending_tasks_file)
+	err = utils.RenameAndReplace(tFile, tm.pending_tasks_file)
 	if err != nil {
 		return err
 	}

@@ -12,6 +12,8 @@ import (
 	"io"
 	"math/rand"
 	"os"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Indexed list file
@@ -25,7 +27,7 @@ type IndexedListFile struct {
 // Opens index file for writing
 // file - Path to the file to open
 func OpenIndexedListForWriting(file string) (*IndexedListFile, error) {
-	f, err := os.OpenFile(file, os.O_RDWR|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(file, os.O_RDWR|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return nil, err
@@ -43,7 +45,7 @@ func OpenIndexedListForWriting(file string) (*IndexedListFile, error) {
 // Opens index file for reading
 // file - Path to the file to open
 func OpenIndexedListForReading(file string) (*IndexedListFile, error) {
-	f, err := os.OpenFile(file, os.O_RDONLY, FILE_PERMISSION)
+	f, err := os.OpenFile(file, os.O_RDONLY, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return nil, err
@@ -317,7 +319,7 @@ func (file *IndexedListFile) AddValue(val uint64) (bool, int64, error) {
 	file.sizeChanged = true
 
 	if file.valuesChanged {
-		file.valuesChangedIndex = minInt64(index, file.valuesChangedIndex)
+		file.valuesChangedIndex = utils.MinInt64(index, file.valuesChangedIndex)
 	} else {
 		file.valuesChanged = true
 		file.valuesChangedIndex = index
@@ -407,7 +409,7 @@ func (file *IndexedListFile) RemoveIndex(index int64, count int64) (int64, error
 	file.sizeChanged = true
 
 	if file.valuesChanged {
-		file.valuesChangedIndex = minInt64(index, file.valuesChangedIndex)
+		file.valuesChangedIndex = utils.MinInt64(index, file.valuesChangedIndex)
 	} else {
 		file.valuesChanged = true
 		file.valuesChangedIndex = index

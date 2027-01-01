@@ -13,6 +13,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type AudioTrackAPIResponse struct {
@@ -78,13 +80,13 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	}
 
 	fileName := part.FileName()
-	ext := GetExtensionFromFileName(fileName)
+	ext := utils.GetExtensionFromFileName(fileName)
 
 	tempFile := GetTemporalFileName(ext, false)
 
 	// Write to temp file
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -230,7 +232,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(audio_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(audio_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 

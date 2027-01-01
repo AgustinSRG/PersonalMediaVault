@@ -23,6 +23,8 @@ import (
 	"github.com/vansante/go-ffprobe"
 
 	child_process_manager "github.com/AgustinSRG/go-child-process-manager"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 const FFMPEG_DEFAULT_CODEC = "libx264"
@@ -882,7 +884,7 @@ func ExtractSubtitlesFiles(originalFilePath string, probeData *FFprobeMediaResul
 		return "", nil, err
 	}
 
-	err = os.MkdirAll(tmpFolder, FOLDER_PERMISSION)
+	err = os.MkdirAll(tmpFolder, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		return "", nil, err
@@ -998,7 +1000,7 @@ func ExtractAudioTracks(originalFilePath string, probeData *FFprobeMediaResult) 
 		return "", nil, err
 	}
 
-	err = os.MkdirAll(tmpFolder, FOLDER_PERMISSION)
+	err = os.MkdirAll(tmpFolder, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		return "", nil, err

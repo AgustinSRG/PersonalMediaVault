@@ -13,6 +13,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type ThumbnailAPIResponse struct {
@@ -63,7 +65,7 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 
 	// Write to temp file
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -210,7 +212,7 @@ func api_editMediaThumbnail(response http.ResponseWriter, request *http.Request)
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(thumb_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(thumb_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 

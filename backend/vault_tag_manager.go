@@ -12,6 +12,8 @@ import (
 	"sync"
 
 	encrypted_storage "github.com/AgustinSRG/encrypted-storage"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Tag manager
@@ -105,7 +107,7 @@ func (tm *VaultTagManager) Initialize(base_path string) error {
 	tm.indexes = make(map[uint64]*VaultTagIndexEntry)
 
 	// Make tags folder if not present
-	err := os.MkdirAll(path.Join(base_path, "tags"), FOLDER_PERMISSION)
+	err := os.MkdirAll(path.Join(base_path, "tags"), utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		return err
@@ -216,7 +218,7 @@ func (tm *VaultTagManager) EndWrite(data *VaultTagListData, key []byte) error {
 
 	tmpFile := GetTemporalFileName("pmv", true)
 
-	err = os.WriteFile(tmpFile, encData, FILE_PERMISSION)
+	err = os.WriteFile(tmpFile, encData, utils.FILE_PERMISSION)
 
 	if err != nil {
 		return err
@@ -225,7 +227,7 @@ func (tm *VaultTagManager) EndWrite(data *VaultTagListData, key []byte) error {
 	// Save to original file
 	tm.tag_list_lock.StartWrite()
 
-	err = RenameAndReplace(tmpFile, tm.tag_list_file)
+	err = utils.RenameAndReplace(tmpFile, tm.tag_list_file)
 
 	tm.cache = data
 

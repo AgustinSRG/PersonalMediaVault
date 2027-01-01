@@ -10,6 +10,8 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 // Max size for related media
@@ -554,7 +556,7 @@ func api_relatedMediaSet(response http.ResponseWriter, request *http.Request) {
 		}
 	}
 
-	meta.Related = AlbumListPruneRepeatedElements(p.List)
+	meta.Related = utils.IdListPruneRepeatedElements(p.List)
 
 	err = media.EndWrite(meta, session.key, false)
 

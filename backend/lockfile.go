@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 
 	"github.com/nightlyone/lockfile"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 var (
@@ -19,7 +21,7 @@ var (
 // base_path - Vault path
 // Returns true if vault was locked, false if already locked by other process
 func TryLockVault(base_path string) bool {
-	err := os.MkdirAll(base_path, FOLDER_PERMISSION)
+	err := os.MkdirAll(base_path, utils.FOLDER_PERMISSION)
 
 	if err != nil {
 		LogError(err)

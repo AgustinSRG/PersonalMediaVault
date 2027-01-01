@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+
+	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
 type UploadAPIResponse struct {
@@ -59,8 +61,8 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	}
 
 	fileName := part.FileName()
-	mediaTitle := GetNameFromFileName(fileName)
-	ext := GetExtensionFromFileName(fileName)
+	mediaTitle := utils.GetNameFromFileName(fileName)
+	ext := utils.GetExtensionFromFileName(fileName)
 
 	if mediaTitle == "" {
 		mediaTitle = "Untitled"
@@ -78,7 +80,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Write to temp file
 
-	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, FILE_PERMISSION)
+	f, err := os.OpenFile(tempFile, os.O_WRONLY|os.O_CREATE, utils.FILE_PERMISSION)
 
 	if err != nil {
 		LogError(err)
@@ -321,7 +323,7 @@ func BackgroundTaskGenerateThumbnail(session *ActiveSession, media_id uint64, te
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(thumb_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(thumb_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 
@@ -441,7 +443,7 @@ func BackgroundTaskExtractSubtitles(session *ActiveSession, media_id uint64, tem
 		asset_lock.StartWrite()
 
 		// Move temp file
-		err = RenameAndReplace(srt_encrypted_file, asset_path)
+		err = utils.RenameAndReplace(srt_encrypted_file, asset_path)
 
 		asset_lock.EndWrite()
 
@@ -569,7 +571,7 @@ func BackgroundTaskExtractAudios(session *ActiveSession, media_id uint64, tempFi
 		asset_lock.StartWrite()
 
 		// Move temp file
-		err = RenameAndReplace(mp3_encrypted_file, asset_path)
+		err = utils.RenameAndReplace(mp3_encrypted_file, asset_path)
 
 		asset_lock.EndWrite()
 
@@ -705,7 +707,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 	asset_lock.StartWrite()
 
 	// Move temp file
-	err = RenameAndReplace(original_encrypted_file, asset_path)
+	err = utils.RenameAndReplace(original_encrypted_file, asset_path)
 
 	asset_lock.EndWrite()
 
@@ -754,7 +756,7 @@ func BackgroundTaskSaveOriginal(session *ActiveSession, media_id uint64, tempFil
 		asset_lock.StartWrite()
 
 		// Move temp file
-		err = RenameAndReplace(original_preserved_encrypted_file, asset_path)
+		err = utils.RenameAndReplace(original_preserved_encrypted_file, asset_path)
 
 		asset_lock.EndWrite()
 
