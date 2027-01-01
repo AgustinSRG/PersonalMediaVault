@@ -53,6 +53,7 @@ type MediaPreviewCache struct {
 // max_size - Max number of entries
 func makeMediaPreviewCache(vault *Vault, max_size int) *MediaPreviewCache {
 	res := MediaPreviewCache{
+		vault:    vault,
 		mutex:    &sync.Mutex{},
 		cache:    make(map[uint64]*MediaPreviewCacheEntry),
 		first:    nil,
