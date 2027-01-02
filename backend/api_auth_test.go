@@ -9,6 +9,7 @@ import (
 	"os"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func LoginTest(server *httptest.Server) (session string, fingerprint string, e error) {
@@ -33,7 +34,7 @@ func LoginTest(server *httptest.Server) (session string, fingerprint string, e e
 		return "", "", err
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "POST", "/api/auth/login", body, "")
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "POST", "/api/auth/login", body, "")
 
 	if err != nil {
 		return "", "", err
@@ -55,7 +56,7 @@ func LoginTest(server *httptest.Server) (session string, fingerprint string, e e
 }
 
 func LogoutTest(server *httptest.Server, session string) (e error) {
-	_, _, err := DoTestRequest(server, "POST", "/api/auth/logout", nil, session)
+	_, _, err := test_utils.DoTestRequest(server, "POST", "/api/auth/logout", nil, session)
 
 	return err
 }

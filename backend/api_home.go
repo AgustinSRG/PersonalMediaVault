@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"sync"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
@@ -45,10 +46,10 @@ func minifyHomePageGroup(g *core.HomePageGroup) HomePageGroupApi {
 }
 
 func api_listHomePageGroups(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -57,7 +58,7 @@ func api_listHomePageGroups(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -72,11 +73,11 @@ func api_listHomePageGroups(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type HomeElementApiResult struct {
@@ -144,10 +145,10 @@ func GetHomeElementsMinInfoList(list []core.HomePageElement, albums *core.VaultA
 }
 
 func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -165,14 +166,14 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	groupPos := config.FindGroup(groupId)
 
 	if groupPos == -1 {
-		ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
+		tools.ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
 		return
 	}
 
@@ -183,7 +184,7 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -194,11 +195,11 @@ func api_getHomePageGroupElements(response http.ResponseWriter, request *http.Re
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type CreateHomePageGroupBody struct {
@@ -208,15 +209,15 @@ type CreateHomePageGroupBody struct {
 }
 
 func api_createHomePageGroup(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -233,12 +234,12 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 	}
 
 	if len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "The size of the name cannot exceed 255 bytes.")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "The size of the name cannot exceed 255 bytes.")
 		return
 	}
 
 	if !core.ValidateGroupType(p.GroupType) {
-		ReturnAPIError(response, 400, "INVALID_GROUP_TYPE", "Invalid group type provided.")
+		tools.ReturnAPIError(response, 400, "INVALID_GROUP_TYPE", "Invalid group type provided.")
 		return
 	}
 
@@ -249,12 +250,12 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if len(config.Groups) >= GROUPS_COUNT_LIMIT {
-		ReturnAPIError(response, 400, "TOO_MANY_GROUPS", "Your home page exceeds the limit of "+fmt.Sprint(GROUPS_COUNT_LIMIT)+" groups.")
+		tools.ReturnAPIError(response, 400, "TOO_MANY_GROUPS", "Your home page exceeds the limit of "+fmt.Sprint(GROUPS_COUNT_LIMIT)+" groups.")
 		return
 	}
 
@@ -265,7 +266,7 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -283,11 +284,11 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type RenameHomePageGroupBody struct {
@@ -295,15 +296,15 @@ type RenameHomePageGroupBody struct {
 }
 
 func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -329,7 +330,7 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 	}
 
 	if len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "The size of the name cannot exceed 255 bytes.")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "The size of the name cannot exceed 255 bytes.")
 		return
 	}
 
@@ -340,14 +341,14 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	groupPos := config.FindGroup(groupId)
 
 	if groupPos == -1 {
-		ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
+		tools.ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
 		return
 	}
 
@@ -358,7 +359,7 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -372,15 +373,15 @@ type MoveHomePageGroupBody struct {
 }
 
 func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -412,14 +413,14 @@ func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	groupPos := config.FindGroup(groupId)
 
 	if groupPos == -1 {
-		ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
+		tools.ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
 		return
 	}
 
@@ -430,7 +431,7 @@ func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -458,15 +459,15 @@ type SetElementsHomePageGroupBody struct {
 }
 
 func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -498,19 +499,19 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	groupPos := config.FindGroup(groupId)
 
 	if groupPos == -1 {
-		ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
+		tools.ReturnAPIError(response, 404, "GROUP_NOT_FOUND", "No group was found with the specified ID.")
 		return
 	}
 
 	if config.Groups[groupPos].Type != core.HOME_PAGE_GROUP_CUSTOM {
-		ReturnAPIError(response, 400, "NOT_CUSTOM_GROUP", "Only custom groups can have elements.")
+		tools.ReturnAPIError(response, 400, "NOT_CUSTOM_GROUP", "Only custom groups can have elements.")
 		return
 	}
 
@@ -520,7 +521,7 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		}
 
 		if len(config.Groups[groupPos].Elements) >= GROUP_ELEMENTS_LIMIT {
-			ReturnAPIError(response, 400, "TOO_MANY_ELEMENTS", "Too many elements.")
+			tools.ReturnAPIError(response, 400, "TOO_MANY_ELEMENTS", "Too many elements.")
 			return
 		}
 
@@ -529,7 +530,7 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	} else if p.DeleteElement != nil {
@@ -538,7 +539,7 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	} else if p.MoveElement != nil {
@@ -547,12 +548,12 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	} else if p.Elements != nil {
 		if len(p.Elements) > GROUP_ELEMENTS_LIMIT {
-			ReturnAPIError(response, 400, "TOO_MANY_ELEMENTS", "Too many elements.")
+			tools.ReturnAPIError(response, 400, "TOO_MANY_ELEMENTS", "Too many elements.")
 			return
 		}
 
@@ -568,7 +569,7 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -579,15 +580,15 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 }
 
 func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -613,7 +614,7 @@ func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -632,7 +633,7 @@ func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

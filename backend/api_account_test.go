@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -26,7 +27,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/account", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/account", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -34,7 +35,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res1 := AccountContextAPIResponse{}
@@ -47,20 +48,20 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if !res1.Root {
-		t.Error(ErrorMismatch("Root", fmt.Sprint(res1.Root), "true"))
+		t.Error(test_utils.ErrorMismatch("Root", fmt.Sprint(res1.Root), "true"))
 	}
 
 	if res1.Username != initialUser {
-		t.Error(ErrorMismatch("Username", fmt.Sprint(res1.Username), initialUser))
+		t.Error(test_utils.ErrorMismatch("Username", fmt.Sprint(res1.Username), initialUser))
 	}
 
 	if !res1.Write {
-		t.Error(ErrorMismatch("Write", fmt.Sprint(res1.Write), "true"))
+		t.Error(test_utils.ErrorMismatch("Write", fmt.Sprint(res1.Write), "true"))
 	}
 
 	// Check invalid session
 
-	statusCode, _, err = DoTestRequest(server, "GET", "/api/account", nil, "random_invalid_session")
+	statusCode, _, err = test_utils.DoTestRequest(server, "GET", "/api/account", nil, "random_invalid_session")
 
 	if err != nil {
 		t.Error(err)
@@ -68,7 +69,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 401 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "401"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "401"))
 	}
 
 	// Change username
@@ -83,7 +84,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/account/username", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/account/username", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -91,7 +92,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Change password
@@ -106,7 +107,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/account/password", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/account/password", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -114,7 +115,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Test new credentials
@@ -129,7 +130,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "POST", "/api/auth/login", body, "")
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "POST", "/api/auth/login", body, "")
 
 	if err != nil {
 		t.Error(err)
@@ -137,7 +138,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	bodyResponse := LoginAPIResponse{}
@@ -151,7 +152,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Close the session
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/auth/logout", nil, bodyResponse.SessionId)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/auth/logout", nil, bodyResponse.SessionId)
 
 	if err != nil {
 		t.Error(err)
@@ -159,7 +160,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Change password back to the initial
@@ -174,7 +175,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/account/password", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/account/password", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -182,7 +183,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Set security settings
@@ -198,7 +199,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/account/security", body, session, initialPassword, "")
+	statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/account/security", body, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -206,12 +207,12 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Get security settings
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/account/security", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/account/security", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -219,7 +220,7 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := core.AccountSecurityOptions{}
@@ -236,14 +237,14 @@ func Account_API_Test(server *httptest.Server, session string, t *testing.T) {
 	res2.AuthConfirmationMethod = "pw"
 
 	if !res2.AuthConfirmationEnabled {
-		t.Error(ErrorMismatch("AuthConfirmationEnabled", fmt.Sprint(res2.AuthConfirmationEnabled), "true"))
+		t.Error(test_utils.ErrorMismatch("AuthConfirmationEnabled", fmt.Sprint(res2.AuthConfirmationEnabled), "true"))
 	}
 
 	if res2.AuthConfirmationPeriodSeconds != 1 {
-		t.Error(ErrorMismatch("AuthConfirmationPeriodSeconds", fmt.Sprint(res2.AuthConfirmationPeriodSeconds), "1"))
+		t.Error(test_utils.ErrorMismatch("AuthConfirmationPeriodSeconds", fmt.Sprint(res2.AuthConfirmationPeriodSeconds), "1"))
 	}
 
 	if res2.AuthConfirmationMethod != "pw" {
-		t.Error(ErrorMismatch("AuthConfirmationMethod", fmt.Sprint(res2.AuthConfirmationMethod), "pw"))
+		t.Error(test_utils.ErrorMismatch("AuthConfirmationMethod", fmt.Sprint(res2.AuthConfirmationMethod), "pw"))
 	}
 }

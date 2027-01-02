@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
@@ -45,10 +46,10 @@ func getAlbumThumbnail(album_id uint64, metadata *core.VaultAlbumData, session *
 }
 
 func api_getAlbums(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -59,7 +60,7 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -86,11 +87,11 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 	} else {
 		result := make([]AlbumAPIItemMinified, len(albums.Albums))
 
@@ -110,11 +111,11 @@ func api_getAlbums(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 	}
 }
 
@@ -127,10 +128,10 @@ type AlbumAPIDetail struct {
 }
 
 func api_getAlbum(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -148,14 +149,14 @@ func api_getAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	album := albums.Albums[album_id]
 
 	if album == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Album not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Album not found")
 		return
 	}
 
@@ -173,11 +174,11 @@ func api_getAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type CreateAlbumAPIBody struct {
@@ -189,15 +190,15 @@ type CreateAlbumAPIResponse struct {
 }
 
 func api_createAlbum(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -212,7 +213,7 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.Name) == 0 || len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid album name provided")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid album name provided")
 		return
 	}
 
@@ -221,7 +222,7 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -234,23 +235,23 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -277,7 +278,7 @@ func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -288,7 +289,7 @@ func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -300,15 +301,15 @@ type RenameAlbumAPIBody struct {
 }
 
 func api_renameAlbum(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -323,7 +324,7 @@ func api_renameAlbum(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.Name) == 0 || len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid album name provided")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid album name provided")
 		return
 	}
 
@@ -342,7 +343,7 @@ func api_renameAlbum(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -358,15 +359,15 @@ type AlbumSetListAPIBody struct {
 }
 
 func api_setAlbumList(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -381,7 +382,7 @@ func api_setAlbumList(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if p.List == nil {
-		ReturnAPIError(response, 400, "INVALID_LIST", "Invalid list provided")
+		tools.ReturnAPIError(response, 400, "INVALID_LIST", "Invalid list provided")
 		return
 	}
 
@@ -399,13 +400,13 @@ func api_setAlbumList(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		if err == core.ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
+			tools.ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -421,15 +422,15 @@ type AlbumMediaAPIBody struct {
 }
 
 func api_albumAddMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -457,13 +458,13 @@ func api_albumAddMedia(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		if err == core.ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
+			tools.ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -475,15 +476,15 @@ func api_albumAddMedia(response http.ResponseWriter, request *http.Request) {
 }
 
 func api_albumRemoveMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -510,7 +511,7 @@ func api_albumRemoveMedia(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		utils.LogError(err)
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -527,15 +528,15 @@ type AlbumMediaMoveAPIBody struct {
 }
 
 func api_albumMoveMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -563,13 +564,13 @@ func api_albumMoveMedia(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		if err == core.ErrAlbumMaxSizeReached {
-			ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
+			tools.ReturnAPIError(response, 400, "MAX_SIZE_REACHED", "Album max size reached: "+fmt.Sprint(core.ALBUM_MAX_SIZE))
 			return
 		}
 
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

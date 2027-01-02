@@ -14,6 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -27,15 +28,15 @@ type SubtitlesAPIResponse struct {
 const MAX_SUBTITLES_FILE_SIZE = 10 * 1024 * 1024
 
 func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -51,14 +52,14 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	subtitlesId := request.URL.Query().Get("id")
 
 	if subtitlesId == "" || len(subtitlesId) > 255 {
-		ReturnAPIError(response, 400, "INVALID_ID", "Invalid subtitles ID")
+		tools.ReturnAPIError(response, 400, "INVALID_ID", "Invalid subtitles ID")
 		return
 	}
 
 	subtitlesName := request.URL.Query().Get("name")
 
 	if subtitlesName == "" || len(subtitlesName) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid subtitles name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid subtitles name")
 		return
 	}
 
@@ -78,7 +79,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -94,7 +95,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -111,7 +112,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -131,7 +132,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -154,7 +155,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if !valid {
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 400, "INVALID_SRT", "Invalid srt file provided")
+		tools.ReturnAPIError(response, 400, "INVALID_SRT", "Invalid srt file provided")
 		return
 	}
 
@@ -167,7 +168,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -178,7 +179,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if media == nil {
 		_ = os.Remove(srt_encrypted_file)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -191,7 +192,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -202,7 +203,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -213,7 +214,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos and audios.")
+		tools.ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos and audios.")
 		return
 	}
 
@@ -229,7 +230,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -252,7 +253,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -278,7 +279,7 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -297,23 +298,23 @@ func api_addMediaSubtitles(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_removeMediaSubtitles(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -335,7 +336,7 @@ func api_removeMediaSubtitles(response http.ResponseWriter, request *http.Reques
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -346,14 +347,14 @@ func api_removeMediaSubtitles(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -374,7 +375,7 @@ func api_removeMediaSubtitles(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -389,15 +390,15 @@ type MediaSubtitlesEditBody struct {
 }
 
 func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -412,12 +413,12 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 	}
 
 	if p.Id == "" || len(p.Id) > 255 {
-		ReturnAPIError(response, 400, "INVALID_ID", "Invalid subtitles ID")
+		tools.ReturnAPIError(response, 400, "INVALID_ID", "Invalid subtitles ID")
 		return
 	}
 
 	if p.Name == "" || len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid subtitles name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid subtitles name")
 		return
 	}
 
@@ -435,7 +436,7 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -446,14 +447,14 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -462,7 +463,7 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 	if subtitlesIndex == -1 {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Audio track not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Audio track not found")
 		return
 	}
 
@@ -471,7 +472,7 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 	if otherSubtitlesIndex != subtitlesIndex && otherSubtitlesIndex != -1 {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 400, "INVALID_NAME", "There is another subtitles with the same name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "There is another subtitles with the same name")
 		return
 	}
 
@@ -485,7 +486,7 @@ func api_renameMediaSubtitles(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

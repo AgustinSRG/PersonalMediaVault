@@ -10,12 +10,13 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	// Read config
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/config", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/config", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -23,7 +24,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res := core.UserConfig{}
@@ -53,7 +54,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/config", body, session, initialPassword, "")
+	statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/config", body, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -61,12 +62,12 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Check config changes
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/config", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/config", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -74,7 +75,7 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := core.UserConfig{}
@@ -87,10 +88,10 @@ func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if res2.MaxTasks != 2 {
-		t.Error(ErrorMismatch("MaxTasks", fmt.Sprint(res2.MaxTasks), fmt.Sprint(2)))
+		t.Error(test_utils.ErrorMismatch("MaxTasks", fmt.Sprint(res2.MaxTasks), fmt.Sprint(2)))
 	}
 
 	if res2.CustomTitle != "Test title" {
-		t.Error(ErrorMismatch("CustomTitle", res2.CustomTitle, "Test title"))
+		t.Error(test_utils.ErrorMismatch("CustomTitle", res2.CustomTitle, "Test title"))
 	}
 }

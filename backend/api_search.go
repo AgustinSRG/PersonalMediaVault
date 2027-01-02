@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -27,10 +28,10 @@ type SearchResultResponse struct {
 const PAGE_SIZE_LIMIT = 256
 
 func api_searchMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -86,7 +87,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -97,7 +98,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 			core.GetVault().Index.EndRead(main_index)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -109,7 +110,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 				core.GetVault().Index.EndRead(main_index)
 
-				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+				tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		} else {
@@ -120,7 +121,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 
 				core.GetVault().Index.EndRead(main_index)
 
-				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+				tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		}
@@ -134,7 +135,7 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -178,11 +179,11 @@ func api_searchMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type RandomResultResponse struct {
@@ -192,10 +193,10 @@ type RandomResultResponse struct {
 }
 
 func api_randomMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -239,7 +240,7 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -250,7 +251,7 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 
 			core.GetVault().Index.EndRead(main_index)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -263,7 +264,7 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -299,11 +300,11 @@ func api_randomMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type AdvancedSearchResultResponse struct {
@@ -314,10 +315,10 @@ type AdvancedSearchResultResponse struct {
 }
 
 func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -384,7 +385,7 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -403,11 +404,11 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 		return
 	}
 
@@ -426,7 +427,7 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -462,9 +463,9 @@ func api_advancedSearch(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }

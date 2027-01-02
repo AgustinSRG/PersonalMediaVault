@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"sync"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -20,15 +21,15 @@ type TagAPISetBulkBody struct {
 const BULK_TAGS_LIMIT = 64
 
 func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -46,12 +47,12 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.MediaIds) == 0 {
-		ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot be empty.")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot be empty.")
 		return
 	}
 
 	if len(p.MediaIds) > BULK_TAGS_LIMIT {
-		ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
 		return
 	}
 
@@ -59,7 +60,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, id := range p.MediaIds {
 		if mediaIdSet[id] {
-			ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Contains duplicated elements.")
+			tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Contains duplicated elements.")
 			return
 		}
 
@@ -67,12 +68,12 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.TagNames) == 0 {
-		ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Cannot be empty.")
+		tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Cannot be empty.")
 		return
 	}
 
 	if len(p.MediaIds) > BULK_TAGS_LIMIT {
-		ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
+		tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
 		return
 	}
 
@@ -82,14 +83,14 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 		tagName := core.ParseTagName(p.TagNames[i])
 
 		if len(tagName) == 0 || len(tagName) > 255 {
-			ReturnAPIError(response, 400, "INVALID_TAG_NAME", "Invalid tag name provided: "+originalTagName)
+			tools.ReturnAPIError(response, 400, "INVALID_TAG_NAME", "Invalid tag name provided: "+originalTagName)
 			return
 		}
 
 		p.TagNames[i] = tagName
 
 		if tagNameSet[tagName] {
-			ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Contains duplicated elements.")
+			tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag list: Contains duplicated elements.")
 			return
 		}
 
@@ -114,7 +115,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for i, r := range results {
 		if r == nil {
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -137,7 +138,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, success := range successMarks {
 		if !success {
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -149,11 +150,11 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func applyTagIndexAddBulk(session *core.ActiveSession, wg *sync.WaitGroup, tagName string, media_ids []uint64, results []*TagListAPIItem, resultIndex int) {
@@ -239,15 +240,15 @@ type UntagMediaBulkResponse struct {
 }
 
 func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -265,12 +266,12 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.MediaIds) == 0 {
-		ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot be empty.")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot be empty.")
 		return
 	}
 
 	if len(p.MediaIds) > BULK_TAGS_LIMIT {
-		ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
 		return
 	}
 
@@ -278,7 +279,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, id := range p.MediaIds {
 		if mediaIdSet[id] {
-			ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Contains duplicated elements.")
+			tools.ReturnAPIError(response, 400, "INVALID_MEDIA_LIST", "Invalid media ID list: Contains duplicated elements.")
 			return
 		}
 
@@ -286,12 +287,12 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.TagIds) == 0 {
-		ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Cannot be empty.")
+		tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Cannot be empty.")
 		return
 	}
 
 	if len(p.TagIds) > BULK_TAGS_LIMIT {
-		ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
+		tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Cannot contain more than "+fmt.Sprint(BULK_TAGS_LIMIT)+" elements.")
 		return
 	}
 
@@ -299,7 +300,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, id := range p.TagIds {
 		if tagIdSet[id] {
-			ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Contains duplicated elements.")
+			tools.ReturnAPIError(response, 400, "INVALID_TAG_LIST", "Invalid tag ID list: Contains duplicated elements.")
 			return
 		}
 
@@ -323,7 +324,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, success := range successMarks {
 		if !success {
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -344,7 +345,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	for _, success := range successMarks {
 		if !success {
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -360,11 +361,11 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func applyTagIndexRemoveBulk(session *core.ActiveSession, wg *sync.WaitGroup, tagId uint64, media_ids []uint64, successMarks []bool, removedMarks []bool, bulkIndex int) {

@@ -1,6 +1,6 @@
 // API Test
 
-package main
+package api_test
 
 import (
 	"encoding/json"
@@ -9,13 +9,14 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Tasks_API_Test(server *httptest.Server, session string, t *testing.T) {
 	ready := false
 
 	for !ready {
-		statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/tasks", nil, session)
+		statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/tasks", nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -23,7 +24,7 @@ func Tasks_API_Test(server *httptest.Server, session string, t *testing.T) {
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		taskList := make([]*core.TaskListInfoEntry, 0)

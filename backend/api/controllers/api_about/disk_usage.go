@@ -1,32 +1,28 @@
 // Disk usage API
 
-package main
+package api_about
 
 import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/models"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	du "github.com/AgustinSRG/go-disk-usage"
 )
 
-type DiskUsage struct {
-	Usage     float32 `json:"usage"`
-	Available uint64  `json:"available"`
-	Free      uint64  `json:"free"`
-	Total     uint64  `json:"total"`
-}
-
-func api_getDiskUsage(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+// Controller for the disk usage API
+func ApiGetDiskUsageController(response http.ResponseWriter, request *http.Request) {
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
-	result := DiskUsage{
+	result := models.DiskUsage{
 		Usage:     0.0,
 		Available: 0,
 		Free:      0,
@@ -47,9 +43,9 @@ func api_getDiskUsage(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }

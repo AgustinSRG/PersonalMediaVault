@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -32,10 +33,10 @@ type ChangePasswordBody struct {
 }
 
 func api_getAccountContext(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -46,7 +47,7 @@ func api_getAccountContext(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -67,23 +68,23 @@ func api_getAccountContext(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_changeUsername(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsRoot() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -102,12 +103,12 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.Username) == 0 || len(p.Username) > 255 {
-		ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
+		tools.ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
 		return
 	}
 
 	if len(p.Password) == 0 || len(p.Password) > 255 {
-		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
+		tools.ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
 		return
 	}
 
@@ -115,7 +116,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	valid, _ := core.GetVault().Credentials.CheckPassword(session.GetUser(), p.Password)
 
 	if !valid {
-		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
+		tools.ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
 		return
 	}
 
@@ -123,7 +124,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if exists {
-		ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
+		tools.ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
 		return
 	}
 
@@ -135,7 +136,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -144,7 +145,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -155,15 +156,15 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 }
 
 func api_changePassword(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -197,7 +198,7 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 	valid, _ := core.GetVault().Credentials.CheckPassword(user, p.OldPassword)
 
 	if !valid {
-		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
+		tools.ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
 		return
 	}
 
@@ -207,7 +208,7 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -216,7 +217,7 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

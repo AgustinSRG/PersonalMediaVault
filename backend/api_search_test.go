@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -37,7 +38,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Search all
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/search", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/search", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -45,7 +46,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res := SearchResultResponse{}
@@ -91,7 +92,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/search?tag="+url.QueryEscape("search_tag"), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/search?tag="+url.QueryEscape("search_tag"), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -99,7 +100,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res)
@@ -131,7 +132,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	Tags_API_Test_UntagMedia(server, session, t, media1, searchTag)
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/search?tag="+url.QueryEscape("search_tag"), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/search?tag="+url.QueryEscape("search_tag"), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -139,7 +140,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res)
@@ -169,7 +170,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Random
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/random", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/random", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -177,7 +178,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := RandomResultResponse{}
@@ -191,7 +192,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Random filtered by tag
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/random?tag="+url.QueryEscape("search_tag"), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/random?tag="+url.QueryEscape("search_tag"), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -199,7 +200,7 @@ func Search_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)

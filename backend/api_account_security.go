@@ -10,21 +10,22 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/pquerna/otp"
 )
 
 func api_getSecurityOptions(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -35,11 +36,11 @@ func api_getSecurityOptions(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type SetAccountSecurityOptionsBody struct {
@@ -49,15 +50,15 @@ type SetAccountSecurityOptionsBody struct {
 }
 
 func api_setSecurityOptions(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -89,7 +90,7 @@ func api_setSecurityOptions(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -106,15 +107,15 @@ type TimeOtpParametersResult struct {
 const TFA_QR_SIZE_PIXELS = 256
 
 func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -142,7 +143,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	case "sha512":
 		algorithm = otp.AlgorithmSHA512
 	default:
-		ReturnAPIError(response, 400, "INVALID_ALGORITHM", "Invalid algorithm. Supported ones are: sha1, sha256, sha512")
+		tools.ReturnAPIError(response, 400, "INVALID_ALGORITHM", "Invalid algorithm. Supported ones are: sha1, sha256, sha512")
 		return
 	}
 
@@ -160,7 +161,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	case "120":
 		period = 30
 	default:
-		ReturnAPIError(response, 400, "INVALID_PERIOD", "Invalid period. Supported ones are: 30, 60, 120")
+		tools.ReturnAPIError(response, 400, "INVALID_PERIOD", "Invalid period. Supported ones are: 30, 60, 120")
 		return
 	}
 
@@ -175,7 +176,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -184,7 +185,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -194,7 +195,7 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -212,11 +213,11 @@ func api_getParametersTwoFactorAuthTimeOtp(response http.ResponseWriter, request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type EnableTimeOtpBody struct {
@@ -227,15 +228,15 @@ type EnableTimeOtpBody struct {
 }
 
 func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -252,7 +253,7 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 	tfaEnabled, _, _ := session.GetTwoFactorAuth()
 
 	if tfaEnabled {
-		ReturnAPIError(response, 400, "TFA_ENABLED", "Two factor authentication is already enabled for your account")
+		tools.ReturnAPIError(response, 400, "TFA_ENABLED", "Two factor authentication is already enabled for your account")
 		return
 	}
 
@@ -261,7 +262,7 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 	valid, _ := core.GetVault().Credentials.CheckPassword(session.GetUser(), p.Password)
 
 	if !valid {
-		ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
+		tools.ReturnAPIError(response, 403, "INVALID_PASSWORD", "Invalid password.")
 		return
 	}
 
@@ -271,21 +272,21 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 	tfaKey := []byte(p.Secret)
 
 	if len(tfaKey) == 0 {
-		ReturnAPIError(response, 400, "INVALID_TOTP_SECRET", "Invalid TOTP secret provided")
+		tools.ReturnAPIError(response, 400, "INVALID_TOTP_SECRET", "Invalid TOTP secret provided")
 		return
 	}
 
 	_, err = core.ParseTimeOtpOptions(p.Method)
 
 	if err != nil {
-		ReturnAPIError(response, 400, "INVALID_TOTP_OPTIONS", "Invalid TOTP options provided in the method field")
+		tools.ReturnAPIError(response, 400, "INVALID_TOTP_OPTIONS", "Invalid TOTP options provided in the method field")
 		return
 	}
 
 	valid = core.ValidateTwoFactorAuthCode(tfaMethod, tfaKey, p.TwoFactorAuthCode)
 
 	if !valid {
-		ReturnAPIError(response, 400, "INVALID_TOTP_CODE", "Invalid TOTP code provided")
+		tools.ReturnAPIError(response, 400, "INVALID_TOTP_CODE", "Invalid TOTP code provided")
 		return
 	}
 
@@ -296,7 +297,7 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -307,7 +308,7 @@ func api_enableTwoFactorAuthTimeOtp(response http.ResponseWriter, request *http.
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -319,15 +320,15 @@ type DisableTwoFactorAuthBody struct {
 }
 
 func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsUser() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -344,7 +345,7 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 	tfaEnabled, tfaMethod, tfaKey := session.GetTwoFactorAuth()
 
 	if !tfaEnabled {
-		ReturnAPIError(response, 400, "TFA_NOT_ENABLED", "Two factor authentication is not currently enabled for your account")
+		tools.ReturnAPIError(response, 400, "TFA_NOT_ENABLED", "Two factor authentication is not currently enabled for your account")
 		return
 	}
 
@@ -356,7 +357,7 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 
 	if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
 		LAST_INVALID_PASSWORD_MU.Unlock()
-		ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
+		tools.ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 		return
 	}
 
@@ -366,7 +367,7 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 		LAST_INVALID_PASSWORD_MAP[clientIP] = now
 		LAST_INVALID_PASSWORD_MU.Unlock()
 		utils.LogSecurity("[TFA Disable failed attempt] [From IP: " + utils.GetClientIP(request) + "] Failed to authorize two factor authentication disable request.")
-		ReturnAPIError(response, 403, "INVALID_CODE", "Invalid two factor authentication code.")
+		tools.ReturnAPIError(response, 403, "INVALID_CODE", "Invalid two factor authentication code.")
 		return
 	}
 
@@ -382,7 +383,7 @@ func api_disableTwoFactorAuth(response http.ResponseWriter, request *http.Reques
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

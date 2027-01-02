@@ -22,6 +22,7 @@ import (
 	"time"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Media_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -62,7 +63,7 @@ func Media_API_Test(server *httptest.Server, session string, t *testing.T) {
 }
 
 func _TestFetchMetadata(server *httptest.Server, session string, t *testing.T, mediaId uint64, res *MediaAPIMetaResponse) error {
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId)), nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId)), nil, session)
 
 	if err != nil {
 		return err
@@ -97,7 +98,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Test size stats
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/size_stats", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/size_stats", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -105,7 +106,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res1 := MediaSizeAPIResponse{}
@@ -132,7 +133,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Get original
 
-	statusCode, _, err = DoTestRequest(server, "GET", meta.Url, nil, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "GET", meta.Url, nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -140,13 +141,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Get thumbnail (if any)
 
 	if meta.Thumbnail != "" {
-		statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", meta.Thumbnail, nil, session)
+		statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", meta.Thumbnail, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -154,13 +155,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		thumbContentType := http.DetectContentType(bodyResponseBytes)
 
 		if thumbContentType != "image/jpeg" {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(thumbContentType), "image/jpeg"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(thumbContentType), "image/jpeg"))
 		}
 	}
 
@@ -177,7 +178,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/title", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/title", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -185,7 +186,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -196,7 +197,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if meta.Title != newTitle {
-		t.Error(ErrorMismatch("Title", meta.Title, newTitle))
+		t.Error(test_utils.ErrorMismatch("Title", meta.Title, newTitle))
 	}
 
 	// Change extra data
@@ -214,7 +215,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/extra", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/extra", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -222,7 +223,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -233,11 +234,11 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if meta.ForceStartBeginning != fsb {
-		t.Error(ErrorMismatch("ForceStartBeginning", fmt.Sprint(meta.ForceStartBeginning), fmt.Sprint(fsb)))
+		t.Error(test_utils.ErrorMismatch("ForceStartBeginning", fmt.Sprint(meta.ForceStartBeginning), fmt.Sprint(fsb)))
 	}
 
 	if meta.IsAnimation != isAnim {
-		t.Error(ErrorMismatch("ForceStartBeginning", fmt.Sprint(meta.ForceStartBeginning), fmt.Sprint(isAnim)))
+		t.Error(test_utils.ErrorMismatch("ForceStartBeginning", fmt.Sprint(meta.ForceStartBeginning), fmt.Sprint(isAnim)))
 	}
 
 	// Time slices
@@ -255,7 +256,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/time_slices", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/time_slices", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -263,7 +264,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -274,7 +275,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if !reflect.DeepEqual(meta.TimeSlices, newTimeSlices) {
-			t.Error(ErrorMismatch("TimeSlices", fmt.Sprint(meta.TimeSlices), fmt.Sprint(newTimeSlices)))
+			t.Error(test_utils.ErrorMismatch("TimeSlices", fmt.Sprint(meta.TimeSlices), fmt.Sprint(newTimeSlices)))
 		}
 	}
 
@@ -305,7 +306,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/notes", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/notes", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -313,7 +314,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -324,11 +325,11 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if !meta.HasImageNotes {
-			t.Error(ErrorMismatch("HasImageNotes", fmt.Sprint(meta.HasImageNotes), fmt.Sprint(true)))
+			t.Error(test_utils.ErrorMismatch("HasImageNotes", fmt.Sprint(meta.HasImageNotes), fmt.Sprint(true)))
 		}
 
 		if meta.ImageNotesURL != "" {
-			statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", meta.ImageNotesURL, nil, session)
+			statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", meta.ImageNotesURL, nil, session)
 
 			if err != nil {
 				t.Error(err)
@@ -336,7 +337,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if statusCode != 200 {
-				t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+				t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 			}
 
 			metaNotes := make([]ImageNote, 0)
@@ -349,7 +350,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if !reflect.DeepEqual(metaNotes, newNotes) {
-				t.Error(ErrorMismatch("Notes", fmt.Sprint(metaNotes), fmt.Sprint(newNotes)))
+				t.Error(test_utils.ErrorMismatch("Notes", fmt.Sprint(metaNotes), fmt.Sprint(newNotes)))
 			}
 		} else {
 			t.Errorf("ImageNotesURL is empty")
@@ -369,7 +370,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/description", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/edit/description", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -377,7 +378,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -388,7 +389,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if meta.DescriptionURL != "" {
-		statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", meta.DescriptionURL, nil, session)
+		statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", meta.DescriptionURL, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -396,13 +397,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		bodyResponseString := string(bodyResponseBytes)
 
 		if bodyResponseString != newExtDesc.Description {
-			t.Error(ErrorMismatch("Description", bodyResponseString, newExtDesc.Description))
+			t.Error(test_utils.ErrorMismatch("Description", bodyResponseString, newExtDesc.Description))
 		}
 	} else {
 		t.Errorf("DescriptionURL is empty")
@@ -413,7 +414,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	client := server.Client()
 
 	{
-		newThumbnail, err := os.ReadFile(path.Join("test-assets", "test-image.png"))
+		newThumbnail, err := os.ReadFile(path.Join("test_assets", "test-image.png"))
 
 		if err != nil {
 			t.Error(err)
@@ -467,7 +468,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		defer resp.Body.Close() //nolint:errcheck
 
 		if resp.StatusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		bodyData, err := io.ReadAll(resp.Body)
@@ -486,7 +487,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", res2.Url, nil, session)
+		statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", res2.Url, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -494,13 +495,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		thumbContentType := http.DetectContentType(bodyResponseBytes)
 
 		if thumbContentType != "image/jpeg" {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(thumbContentType), "image/jpeg"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(thumbContentType), "image/jpeg"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -518,7 +519,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	// Subtitles
 
 	if meta.Type == core.MediaTypeVideo || meta.Type == core.MediaTypeAudio {
-		newSubtitles, err := os.ReadFile(path.Join("test-assets", "test-subrip.srt"))
+		newSubtitles, err := os.ReadFile(path.Join("test_assets", "test-subrip.srt"))
 
 		if err != nil {
 			t.Error(err)
@@ -572,7 +573,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		defer resp.Body.Close() //nolint:errcheck
 
 		if resp.StatusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		bodyData, err := io.ReadAll(resp.Body)
@@ -591,7 +592,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", res2.Url, nil, session)
+		statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", res2.Url, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -599,7 +600,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		if !reflect.DeepEqual(newSubtitles, bodyResponseBytes) {
@@ -614,11 +615,11 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Subtitles) != 1 {
-			t.Error(ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(1)))
 		}
 
 		if meta.Subtitles[0].Id != "en" || meta.Subtitles[0].Name != "English" {
-			t.Error(ErrorMismatch("len(Subtitles)", meta.Subtitles[0].Id+"/"+meta.Subtitles[0].Name, "en/English"))
+			t.Error(test_utils.ErrorMismatch("len(Subtitles)", meta.Subtitles[0].Id+"/"+meta.Subtitles[0].Name, "en/English"))
 		}
 
 		// Rename the subtitles
@@ -633,7 +634,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/subtitles/rename?id=en", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/subtitles/rename?id=en", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -641,7 +642,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -652,16 +653,16 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Subtitles) != 1 {
-			t.Error(ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(1)))
 		}
 
 		if meta.Subtitles[0].Id != "eng" || meta.Subtitles[0].Name != "English (E)" {
-			t.Error(ErrorMismatch("len(Subtitles)", meta.Subtitles[0].Id+"/"+meta.Subtitles[0].Name, "eng/English (E)"))
+			t.Error(test_utils.ErrorMismatch("len(Subtitles)", meta.Subtitles[0].Id+"/"+meta.Subtitles[0].Name, "eng/English (E)"))
 		}
 
 		// Delete the subtitles
 
-		statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/subtitles/remove?id=eng", nil, session, initialPassword, "")
+		statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/subtitles/remove?id=eng", nil, session, initialPassword, "")
 
 		if err != nil {
 			t.Error(err)
@@ -669,7 +670,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -680,14 +681,14 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Subtitles) != 0 {
-			t.Error(ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(0)))
+			t.Error(test_utils.ErrorMismatch("len(Subtitles)", fmt.Sprint(len(meta.Subtitles)), fmt.Sprint(0)))
 		}
 	}
 
 	// Audio tracks
 
 	if meta.Type == core.MediaTypeVideo {
-		newAudio, err := os.ReadFile(path.Join("test-assets", "test-audio.mp3"))
+		newAudio, err := os.ReadFile(path.Join("test_assets", "test-audio.mp3"))
 
 		if err != nil {
 			t.Error(err)
@@ -741,7 +742,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		defer resp.Body.Close() //nolint:errcheck
 
 		if resp.StatusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		bodyData, err := io.ReadAll(resp.Body)
@@ -760,7 +761,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", res2.Url, nil, session)
+		statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", res2.Url, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -768,7 +769,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		if !reflect.DeepEqual(newAudio, bodyResponseBytes) {
@@ -783,11 +784,11 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Audios) != 1 {
-			t.Error(ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(1)))
 		}
 
 		if meta.Audios[0].Id != "en" || meta.Audios[0].Name != "English" {
-			t.Error(ErrorMismatch("Audios", meta.Audios[0].Id+"/"+meta.Audios[0].Name, "en/English"))
+			t.Error(test_utils.ErrorMismatch("Audios", meta.Audios[0].Id+"/"+meta.Audios[0].Name, "en/English"))
 		}
 
 		// Rename the audio
@@ -802,7 +803,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/audios/rename?id=en", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/audios/rename?id=en", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -810,7 +811,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -821,16 +822,16 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Audios) != 1 {
-			t.Error(ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(1)))
 		}
 
 		if meta.Audios[0].Id != "eng" || meta.Audios[0].Name != "English2" {
-			t.Error(ErrorMismatch("Audios", meta.Audios[0].Id+"/"+meta.Audios[0].Name, "eng/English2"))
+			t.Error(test_utils.ErrorMismatch("Audios", meta.Audios[0].Id+"/"+meta.Audios[0].Name, "eng/English2"))
 		}
 
 		// Delete the audio
 
-		statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/audios/remove?id=eng", nil, session, initialPassword, "")
+		statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/audios/remove?id=eng", nil, session, initialPassword, "")
 
 		if err != nil {
 			t.Error(err)
@@ -838,7 +839,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -849,14 +850,14 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Audios) != 0 {
-			t.Error(ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(0)))
+			t.Error(test_utils.ErrorMismatch("len(Audios)", fmt.Sprint(len(meta.Audios)), fmt.Sprint(0)))
 		}
 	}
 
 	// Attachments
 
 	if meta.Type == core.MediaTypeVideo || meta.Type == core.MediaTypeAudio || meta.Type == core.MediaTypeImage {
-		newAttachment, err := os.ReadFile(path.Join("test-assets", "test-attachment.txt"))
+		newAttachment, err := os.ReadFile(path.Join("test_assets", "test-attachment.txt"))
 
 		if err != nil {
 			t.Error(err)
@@ -910,7 +911,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		defer resp.Body.Close() //nolint:errcheck
 
 		if resp.StatusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(resp.StatusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(resp.StatusCode), "200"))
 		}
 
 		bodyData, err := io.ReadAll(resp.Body)
@@ -929,7 +930,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", res2.Url, nil, session)
+		statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", res2.Url, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -937,7 +938,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		if !reflect.DeepEqual(newAttachment, bodyResponseBytes) {
@@ -952,15 +953,15 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Attachments) != 1 {
-			t.Error(ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(1)))
 		}
 
 		if meta.Attachments[0].Name != "test-attachment.txt" {
-			t.Error(ErrorMismatch("Attachment name", meta.Attachments[0].Name, "test-attachment.txt"))
+			t.Error(test_utils.ErrorMismatch("Attachment name", meta.Attachments[0].Name, "test-attachment.txt"))
 		}
 
 		if meta.Attachments[0].Size != uint64(len(newAttachment)) {
-			t.Error(ErrorMismatch("Attachment size", fmt.Sprint(meta.Attachments[0].Size), fmt.Sprint(len(newAttachment))))
+			t.Error(test_utils.ErrorMismatch("Attachment size", fmt.Sprint(meta.Attachments[0].Size), fmt.Sprint(len(newAttachment))))
 		}
 
 		// Rename attachment
@@ -975,7 +976,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/attachments/rename", reqBody, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/attachments/rename", reqBody, session)
 
 		if err != nil {
 			t.Error(err)
@@ -983,7 +984,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -994,20 +995,20 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Attachments) != 1 {
-			t.Error(ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(1)))
+			t.Error(test_utils.ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(1)))
 		}
 
 		if meta.Attachments[0].Name != "new-name.log" {
-			t.Error(ErrorMismatch("Attachment name", meta.Attachments[0].Name, "new-name.log"))
+			t.Error(test_utils.ErrorMismatch("Attachment name", meta.Attachments[0].Name, "new-name.log"))
 		}
 
 		if meta.Attachments[0].Size != uint64(len(newAttachment)) {
-			t.Error(ErrorMismatch("Attachment size", fmt.Sprint(meta.Attachments[0].Size), fmt.Sprint(len(newAttachment))))
+			t.Error(test_utils.ErrorMismatch("Attachment size", fmt.Sprint(meta.Attachments[0].Size), fmt.Sprint(len(newAttachment))))
 		}
 
 		// Delete attachment
 
-		statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/attachments/remove?id="+fmt.Sprint(meta.Attachments[0].Id), nil, session, initialPassword, "")
+		statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/attachments/remove?id="+fmt.Sprint(meta.Attachments[0].Id), nil, session, initialPassword, "")
 
 		if err != nil {
 			t.Error(err)
@@ -1015,7 +1016,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -1026,7 +1027,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Attachments) != 0 {
-			t.Error(ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(0)))
+			t.Error(test_utils.ErrorMismatch("len(Attachments)", fmt.Sprint(len(meta.Attachments)), fmt.Sprint(0)))
 		}
 	}
 
@@ -1050,7 +1051,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			return
 		}
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/resolution/add", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/resolution/add", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -1058,7 +1059,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -1069,7 +1070,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Resolutions) != 1 {
-			t.Error(ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "1"))
+			t.Error(test_utils.ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "1"))
 			return
 		}
 
@@ -1079,7 +1080,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 		for !meta.Resolutions[0].Ready {
 			if meta.Resolutions[0].Task > 0 {
-				statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Resolutions[0].Task), nil, session)
+				statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Resolutions[0].Task), nil, session)
 
 				if err != nil {
 					t.Error(err)
@@ -1096,7 +1097,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 						return
 					}
 				} else if statusCode != 404 {
-					t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
+					t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
 				}
 			}
 
@@ -1110,12 +1111,12 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if len(meta.Resolutions) != 1 {
-				t.Error(ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "1"))
+				t.Error(test_utils.ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "1"))
 				return
 			}
 		}
 
-		statusCode, _, err = DoTestRequest(server, "GET", meta.Resolutions[0].Url, nil, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "GET", meta.Resolutions[0].Url, nil, session)
 
 		if err != nil {
 			t.Error(err)
@@ -1123,13 +1124,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		// Check preview
 
 		if meta.Type == core.MediaTypeVideo {
-			statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/media/"+fmt.Sprint(meta.Id)+"/preview", nil, session)
+			statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/media/"+fmt.Sprint(meta.Id)+"/preview", nil, session)
 
 			if err != nil {
 				t.Error(err)
@@ -1137,7 +1138,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if statusCode != 200 {
-				t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+				t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 				return
 			}
 
@@ -1155,7 +1156,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 				return
 			}
 
-			statusCode, _, err = DoTestRequest(server, "GET", previewInfo.Url, nil, session)
+			statusCode, _, err = test_utils.DoTestRequest(server, "GET", previewInfo.Url, nil, session)
 
 			if err != nil {
 				t.Error(err)
@@ -1163,13 +1164,13 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 			}
 
 			if statusCode != 200 {
-				t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+				t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 			}
 		}
 
 		// Delete resolution
 
-		statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/resolution/remove", body, session)
+		statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/resolution/remove", body, session)
 
 		if err != nil {
 			t.Error(err)
@@ -1177,7 +1178,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if statusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -1188,7 +1189,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		}
 
 		if len(meta.Resolutions) != 0 {
-			t.Error(ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "0"))
+			t.Error(test_utils.ErrorMismatch("len(Resolutions)", fmt.Sprint(len(meta.Resolutions)), "0"))
 			return
 		}
 	}
@@ -1251,7 +1252,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 		defer resp.Body.Close() //nolint:errcheck
 
 		if resp.StatusCode != 200 {
-			t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+			t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		}
 
 		err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -1263,7 +1264,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 		for !meta.Encoded {
 			if meta.Task > 0 {
-				statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Task), nil, session)
+				statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Task), nil, session)
 
 				if err != nil {
 					t.Error(err)
@@ -1280,7 +1281,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 						return
 					}
 				} else if statusCode != 404 {
-					t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
+					t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
 				}
 			}
 
@@ -1297,7 +1298,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// Re-Encode
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/encode", nil, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/encode", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -1305,7 +1306,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = _TestFetchMetadata(server, session, t, mediaId, &meta)
@@ -1317,7 +1318,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	for !meta.Encoded {
 		if meta.Task > 0 {
-			statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Task), nil, session)
+			statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/tasks/"+fmt.Sprint(meta.Task), nil, session)
 
 			if err != nil {
 				t.Error(err)
@@ -1334,7 +1335,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 					return
 				}
 			} else if statusCode != 404 {
-				t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
+				t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200/404"))
 			}
 		}
 
@@ -1350,7 +1351,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 
 	// HEAD request to asset
 
-	statusCode, originalAssetBytes, err := DoTestRequest(server, "GET", meta.Url, nil, session)
+	statusCode, originalAssetBytes, err := test_utils.DoTestRequest(server, "GET", meta.Url, nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -1358,7 +1359,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	statusCode, resHead, _, err := DoTestRangeRequest(server, session, "HEAD", meta.Url, "")
@@ -1369,7 +1370,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	assetBytes, err := strconv.ParseInt(resHead.Get("Content-Length"), 10, 64)
@@ -1380,7 +1381,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if assetBytes != int64(len(originalAssetBytes)) {
-		t.Error(ErrorMismatch("HeadContentLength", fmt.Sprint(assetBytes), fmt.Sprint(len(originalAssetBytes))))
+		t.Error(test_utils.ErrorMismatch("HeadContentLength", fmt.Sprint(assetBytes), fmt.Sprint(len(originalAssetBytes))))
 	}
 
 	// Range request (0-X)
@@ -1393,17 +1394,17 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 206 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
 	}
 
 	if resHead.Get("Content-Length") != "32" {
-		t.Error(ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
+		t.Error(test_utils.ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
 	}
 
 	expectedContentRange := "bytes " + fmt.Sprint(0) + "-" + fmt.Sprint(31) + "/" + fmt.Sprint(assetBytes)
 
 	if resHead.Get("Content-Range") != expectedContentRange {
-		t.Error(ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
+		t.Error(test_utils.ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
 	}
 
 	if !reflect.DeepEqual(bodyResponseBytes, originalAssetBytes[0:32]) {
@@ -1420,17 +1421,17 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 206 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
 	}
 
 	if resHead.Get("Content-Length") != "32" {
-		t.Error(ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
+		t.Error(test_utils.ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
 	}
 
 	expectedContentRange = "bytes " + fmt.Sprint(32) + "-" + fmt.Sprint(63) + "/" + fmt.Sprint(assetBytes)
 
 	if resHead.Get("Content-Range") != expectedContentRange {
-		t.Error(ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
+		t.Error(test_utils.ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
 	}
 
 	if !reflect.DeepEqual(bodyResponseBytes, originalAssetBytes[32:64]) {
@@ -1447,17 +1448,17 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 206 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
 	}
 
 	if resHead.Get("Content-Length") != fmt.Sprint(assetBytes-32) {
-		t.Error(ErrorMismatch("Content-Length", resHead.Get("Content-Length"), fmt.Sprint(assetBytes-32)))
+		t.Error(test_utils.ErrorMismatch("Content-Length", resHead.Get("Content-Length"), fmt.Sprint(assetBytes-32)))
 	}
 
 	expectedContentRange = "bytes " + fmt.Sprint(32) + "-" + fmt.Sprint(assetBytes-1) + "/" + fmt.Sprint(assetBytes)
 
 	if resHead.Get("Content-Range") != expectedContentRange {
-		t.Error(ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
+		t.Error(test_utils.ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
 	}
 
 	if !reflect.DeepEqual(bodyResponseBytes, originalAssetBytes[32:]) {
@@ -1474,26 +1475,26 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 206 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "206"))
 	}
 
 	if resHead.Get("Content-Length") != fmt.Sprint(32) {
-		t.Error(ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
+		t.Error(test_utils.ErrorMismatch("Content-Length", resHead.Get("Content-Length"), "32"))
 	}
 
 	expectedContentRange = "bytes " + fmt.Sprint(assetBytes-32) + "-" + fmt.Sprint(assetBytes-1) + "/" + fmt.Sprint(assetBytes)
 
 	if resHead.Get("Content-Range") != expectedContentRange {
-		t.Error(ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
+		t.Error(test_utils.ErrorMismatch("Content-Range", resHead.Get("Content-Range"), expectedContentRange))
 	}
 
 	if !reflect.DeepEqual(bodyResponseBytes, originalAssetBytes[assetBytes-32:]) {
-		t.Error(ErrorMismatch("Content-Length", hex.EncodeToString(bodyResponseBytes), hex.EncodeToString(originalAssetBytes[assetBytes-32:])))
+		t.Error(test_utils.ErrorMismatch("Content-Length", hex.EncodeToString(bodyResponseBytes), hex.EncodeToString(originalAssetBytes[assetBytes-32:])))
 	}
 
 	// Finish: Delete media
 
-	statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/delete", nil, session, initialPassword, "")
+	statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId))+"/delete", nil, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -1501,7 +1502,7 @@ func _TestUploadedMedia(server *httptest.Server, session string, t *testing.T, m
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 }
 
@@ -1537,7 +1538,7 @@ func UploadTestMedia(server *httptest.Server, session string, mt core.MediaType,
 		return 0, "", err
 	}
 
-	filePath = path.Join("test-assets", fileName)
+	filePath = path.Join("test_assets", fileName)
 
 	fileData, err := os.ReadFile(filePath)
 
@@ -1595,7 +1596,7 @@ func UploadTestMedia(server *httptest.Server, session string, mt core.MediaType,
 	mediaReady := false
 
 	for !mediaReady {
-		statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId)), nil, session)
+		statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/media/"+url.PathEscape(fmt.Sprint(mediaId)), nil, session)
 
 		if err != nil {
 			return 0, filePath, err

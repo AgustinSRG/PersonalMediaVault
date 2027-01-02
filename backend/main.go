@@ -10,12 +10,11 @@ import (
 	"runtime"
 	"strconv"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	child_process_manager "github.com/AgustinSRG/go-child-process-manager"
 )
-
-const BACKEND_VERSION = "7.0.1"
 
 type BackendOptions struct {
 	debug       bool // Debug mode
@@ -124,7 +123,7 @@ func main() {
 		case "--clean", "-c":
 			options.clean = true
 		case "--cors-insecure":
-			CORS_INSECURE_MODE_ENABLED = true
+			api.CORS_INSECURE_MODE_ENABLED = true
 		case "--init", "-i":
 			options.initialize = true
 		case "--skip-lock", "-sl":
@@ -273,7 +272,7 @@ func main() {
 		}
 
 		// Create and run HTTP server
-		RunHTTPServer(options.port, options.bindAddr, false)
+		api.RunHTTPServer(options.port, options.bindAddr, false)
 	} else if options.clean || options.recover {
 		vault := core.Vault{}
 		err := vault.Initialize(options.vaultPath, options.previewsCacheSize)
@@ -364,7 +363,7 @@ func printVersion() {
 	fmt.Println("- |_|      |_|  |_|     \\/")
 	fmt.Println("---------------------------------------------------")
 	fmt.Println("- Personal Media Vault (Backend)")
-	fmt.Println("- Version " + BACKEND_VERSION)
+	fmt.Println("- Version " + utils.BACKEND_VERSION)
 	fmt.Println("- https://github.com/AgustinSRG/PersonalMediaVault")
 	fmt.Println("---------------------------------------------------")
 }

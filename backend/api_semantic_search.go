@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
@@ -26,10 +27,10 @@ type SearchMediaSemanticBody struct {
 }
 
 func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -50,11 +51,11 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 	}
 
 	semanticSearchStatus := semanticSearch.GetStatus()
@@ -72,11 +73,11 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 	}
 
 	// Params
@@ -92,7 +93,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	}
 
 	if p.Vector == nil || len(p.Vector) != int(semanticSearchStatus.Dimensions) {
-		ReturnAPIError(response, 400, "INVALID_VECTOR_SIZE", "The size of the vectors are expected to be "+fmt.Sprint(semanticSearchStatus.Dimensions))
+		tools.ReturnAPIError(response, 400, "INVALID_VECTOR_SIZE", "The size of the vectors are expected to be "+fmt.Sprint(semanticSearchStatus.Dimensions))
 		return
 	}
 
@@ -130,7 +131,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -141,7 +142,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 		core.GetVault().Index.EndRead(main_index)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -166,11 +167,11 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 		if err != nil {
 			utils.LogError(err)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
-		ReturnAPI_JSON(response, request, jsonResult)
+		tools.ReturnAPI_JSON(response, request, jsonResult)
 	}
 
 	// Find results
@@ -184,7 +185,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -226,11 +227,11 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type SearchMediaSemanticEncodeTextBody struct {
@@ -244,10 +245,10 @@ type SearchMediaSemanticEncodeResponse struct {
 const MAX_TEXT_ENCODE_SIZE = 300
 
 func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -256,14 +257,14 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
 	if !semanticSearchStatus.Available {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
@@ -280,7 +281,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	}
 
 	if len(p.Text) == 0 {
-		ReturnAPIError(response, 400, "EMPTY_TEXT", "The text cannot be empty")
+		tools.ReturnAPIError(response, 400, "EMPTY_TEXT", "The text cannot be empty")
 		return
 	}
 
@@ -295,7 +296,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -310,18 +311,18 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -330,14 +331,14 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
 	if !semanticSearchStatus.Available {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
@@ -357,7 +358,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	part, err := reader.NextPart()
 
 	if err != nil {
-		ReturnAPIError(response, 400, "INVALID_MULTIPART_BODY", "Invalid multipart body received")
+		tools.ReturnAPIError(response, 400, "INVALID_MULTIPART_BODY", "Invalid multipart body received")
 		return
 	}
 
@@ -370,7 +371,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 		n, err := part.Read(buf)
 
 		if err != nil && err != io.EOF {
-			ReturnAPIError(response, 400, "INVALID_MULTIPART_BODY", "Invalid multipart body received")
+			tools.ReturnAPIError(response, 400, "INVALID_MULTIPART_BODY", "Invalid multipart body received")
 			return
 		}
 
@@ -385,7 +386,7 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 		image = append(image, buf[:n]...)
 
 		if int64(len(image)) > mazSize {
-			ReturnAPIError(response, 413, "IMAGE_TOO_LARGE", "The image size cannot exceed "+fmt.Sprint(mazSize)+" bytes.")
+			tools.ReturnAPIError(response, 413, "IMAGE_TOO_LARGE", "The image size cannot exceed "+fmt.Sprint(mazSize)+" bytes.")
 			return
 		}
 	}
@@ -395,14 +396,14 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	vector, isInvalidImageError, err := semanticSearch.ClipEncodeImage(request.Context(), image)
 
 	if isInvalidImageError {
-		ReturnAPIError(response, 400, "INVALID_IMAGE", "Invalid image received")
+		tools.ReturnAPIError(response, 400, "INVALID_IMAGE", "Invalid image received")
 		return
 	}
 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -417,18 +418,18 @@ func api_searchMediaSemanticEncodeImage(response http.ResponseWriter, request *h
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -437,14 +438,14 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	semanticSearch := core.GetVault().SemanticSearch
 
 	if semanticSearch == nil {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
 	semanticSearchStatus := semanticSearch.GetStatus()
 
 	if !semanticSearchStatus.Available {
-		ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
+		tools.ReturnAPIError(response, 404, "SYSTEM_UNAVAILABLE", "The semantic search sub-system is unavailable.")
 		return
 	}
 
@@ -466,12 +467,12 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if len(embeddings) == 0 {
-		ReturnAPIError(response, 404, "EMBEDDINGS_NOT_FOUND", "The specific media ID has no indexed embeddings yet.")
+		tools.ReturnAPIError(response, 404, "EMBEDDINGS_NOT_FOUND", "The specific media ID has no indexed embeddings yet.")
 		return
 	}
 
@@ -482,12 +483,12 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if vector == nil {
-		ReturnAPIError(response, 404, "EMBEDDINGS_NOT_FOUND", "The specific media ID has no indexed embeddings yet.")
+		tools.ReturnAPIError(response, 404, "EMBEDDINGS_NOT_FOUND", "The specific media ID has no indexed embeddings yet.")
 		return
 	}
 
@@ -502,9 +503,9 @@ func api_searchMediaSemanticGetMediaEmbeddings(response http.ResponseWriter, req
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }

@@ -1,6 +1,6 @@
-// Test utils for HTTP server
+// Test utils to send requests to the test server
 
-package main
+package test_utils
 
 import (
 	"bytes"
@@ -11,18 +11,26 @@ import (
 	"strings"
 )
 
-func GetTestServer() (*httptest.Server, error) {
-	err := InitializeTestVault()
-	if err != nil {
-		return nil, err
-	}
-	return httptest.NewServer(apiRouter), nil
-}
-
+// Performs a request against the test server
+// server - The test server
+// method - The HTTP method (POST / GET / DELETE)
+// path - The API path
+// body - The body to send, or nil
+// session - The session token
+// Returns the status code and the response body
 func DoTestRequest(server *httptest.Server, method string, path string, body []byte, session string) (statusCode int, bodyResponse []byte, e error) {
 	return DoTestRequestWithConfirmation(server, method, path, body, session, "", "")
 }
 
+// Performs a request against the test server (with auth confirmation)
+// server - The test server
+// method - The HTTP method (POST / GET / DELETE)
+// path - The API path
+// body - The body to send, or nil
+// session - The session token
+// pwConfirmation - User password (for confirmation)
+// tfaConfirmation - TFA code (for confirmation)
+// Returns the status code and the response body
 func DoTestRequestWithConfirmation(server *httptest.Server, method string, path string, body []byte, session string, pwConfirmation string, tfaConfirmation string) (statusCode int, bodyResponse []byte, e error) {
 	client := server.Client()
 
@@ -85,6 +93,13 @@ func DoTestRequestWithConfirmation(server *httptest.Server, method string, path 
 	return resp.StatusCode, bodyData, nil
 }
 
+// Performs a request against the test server (with range header)
+// server - The test server
+// session - The session token
+// method - The HTTP method (POST / GET / DELETE)
+// path - The API path
+// rangeHeader - The range header
+// Returns the status code, the response header and the response body
 func DoTestRangeRequest(server *httptest.Server, session string, method string, path string, rangeHeader string) (statusCode int, head http.Header, bodyResponse []byte, e error) {
 	client := server.Client()
 

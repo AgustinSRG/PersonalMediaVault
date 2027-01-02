@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Tags_API_Test_TagMedia(server *httptest.Server, session string, t *testing.T, mediaId uint64, tag string) (tagId uint64, e error) {
@@ -22,7 +23,7 @@ func Tags_API_Test_TagMedia(server *httptest.Server, session string, t *testing.
 		return 0, err
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "POST", "/api/tags/add", body, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "POST", "/api/tags/add", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -30,7 +31,7 @@ func Tags_API_Test_TagMedia(server *httptest.Server, session string, t *testing.
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res := TagListAPIItem{}
@@ -43,7 +44,7 @@ func Tags_API_Test_TagMedia(server *httptest.Server, session string, t *testing.
 	}
 
 	if res.Name != tag {
-		t.Error(ErrorMismatch("TagName", fmt.Sprint(res.Name), tag))
+		t.Error(test_utils.ErrorMismatch("TagName", fmt.Sprint(res.Name), tag))
 	}
 
 	meta := MediaAPIMetaResponse{}
@@ -82,7 +83,7 @@ func Tags_API_Test_UntagMedia(server *httptest.Server, session string, t *testin
 		return
 	}
 
-	statusCode, _, err := DoTestRequest(server, "POST", "/api/tags/remove", body, session)
+	statusCode, _, err := test_utils.DoTestRequest(server, "POST", "/api/tags/remove", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -90,7 +91,7 @@ func Tags_API_Test_UntagMedia(server *httptest.Server, session string, t *testin
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	meta := MediaAPIMetaResponse{}
@@ -134,7 +135,7 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/tags", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/tags", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -142,7 +143,7 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res := make([]TagListAPIItem, 0)
@@ -160,7 +161,7 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 		if res[i].Id == testTag {
 			containsTag = true
 			if res[i].Name != "test_tag" {
-				t.Error(ErrorMismatch("TagName", res[i].Name, "test_tag"))
+				t.Error(test_utils.ErrorMismatch("TagName", res[i].Name, "test_tag"))
 			}
 			break
 		}
@@ -174,7 +175,7 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	Tags_API_Test_UntagMedia(server, session, t, media1, testTag)
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/tags", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/tags", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -182,7 +183,7 @@ func Tags_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res)
@@ -240,7 +241,7 @@ func Tags_API_Bulk_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "POST", "/api/tags/add_bulk", body, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "POST", "/api/tags/add_bulk", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -248,7 +249,7 @@ func Tags_API_Bulk_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 		t.Error("Response: " + string(bodyResponseBytes))
 	}
 
@@ -356,7 +357,7 @@ func Tags_API_Bulk_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "POST", "/api/tags/remove_bulk", body, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "POST", "/api/tags/remove_bulk", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -364,7 +365,7 @@ func Tags_API_Bulk_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := UntagMediaBulkResponse{}

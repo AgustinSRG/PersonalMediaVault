@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -20,22 +21,22 @@ type UploadAPIResponse struct {
 }
 
 func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
 	userConfig, err := core.GetVault().Config.Read(session.GetKey())
 
 	if err != nil {
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -57,7 +58,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -86,7 +87,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -103,7 +104,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -125,7 +126,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -141,7 +142,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 400, "INVALID_MEDIA", "Invalid media file provided")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA", "Invalid media file provided")
 		return
 	}
 
@@ -154,7 +155,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -163,7 +164,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	if media == nil {
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -176,7 +177,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -191,7 +192,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -210,7 +211,7 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 
 				core.DeleteTemporalFile(tempFile)
 
-				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+				tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		}
@@ -242,11 +243,11 @@ func api_uploadMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func BackgroundTaskGenerateThumbnail(session *core.ActiveSession, media_id uint64, tempFile string, probe_data *core.FFprobeMediaResult) {

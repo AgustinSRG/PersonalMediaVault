@@ -12,6 +12,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -21,15 +22,15 @@ func api_replaceMediaPreCheck(response http.ResponseWriter, request *http.Reques
 	// This allows the client to send a request to pre-check
 	// for access before uploading the file (which can be slow)
 
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -45,15 +46,15 @@ func api_replaceMediaPreCheck(response http.ResponseWriter, request *http.Reques
 }
 
 func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -82,7 +83,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -98,7 +99,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -114,7 +115,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -134,7 +135,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -157,7 +158,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 400, "INVALID_MEDIA", "Invalid media file provided")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA", "Invalid media file provided")
 		return
 	}
 
@@ -170,7 +171,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -181,7 +182,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 	if media == nil {
 		_ = os.Remove(media_encrypted_file)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -194,7 +195,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -205,7 +206,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -216,7 +217,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 400, "INVALID_MEDIA_TYPE", "You tried to replace a media with a different type of media.")
+		tools.ReturnAPIError(response, 400, "INVALID_MEDIA_TYPE", "You tried to replace a media with a different type of media.")
 		return
 	}
 
@@ -232,7 +233,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -255,7 +256,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -334,7 +335,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

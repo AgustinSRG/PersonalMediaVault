@@ -6,21 +6,22 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
 )
 
 func api_getAccounts(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsRoot() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -31,11 +32,11 @@ func api_getAccounts(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type ApiAdminCreateAccountBody struct {
@@ -45,15 +46,15 @@ type ApiAdminCreateAccountBody struct {
 }
 
 func api_createAccount(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsRoot() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -72,12 +73,12 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.Username) == 0 || len(p.Username) > 255 {
-		ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
+		tools.ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
 		return
 	}
 
 	if len(p.Password) == 0 || len(p.Password) > 255 {
-		ReturnAPIError(response, 400, "PASSWORD_INVALID", "Invalid password.")
+		tools.ReturnAPIError(response, 400, "PASSWORD_INVALID", "Invalid password.")
 		return
 	}
 
@@ -85,7 +86,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if exists {
-		ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
+		tools.ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
 		return
 	}
 
@@ -93,7 +94,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		utils.LogError(err)
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -102,7 +103,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -124,15 +125,15 @@ type ApiAdminUpdateAccountBody struct {
 }
 
 func api_updateAccount(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsRoot() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -154,7 +155,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if !exists {
-		ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
+		tools.ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
 		return
 	}
 
@@ -164,14 +165,14 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 
 	if changedUsername {
 		if len(p.NewUsername) == 0 || len(p.NewUsername) > 255 {
-			ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
+			tools.ReturnAPIError(response, 400, "USERNAME_INVALID", "Invalid username.")
 			return
 		}
 
 		existsNew := core.GetVault().Credentials.CheckUserExists(p.NewUsername)
 
 		if existsNew {
-			ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
+			tools.ReturnAPIError(response, 400, "USERNAME_IN_USE", "The username is already in use.")
 			return
 		}
 	}
@@ -183,7 +184,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 
 		if err != nil {
 			utils.LogError(err)
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -198,7 +199,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		utils.LogError(err)
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -207,7 +208,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -229,15 +230,15 @@ type ApiAdminDeleteAccountBody struct {
 }
 
 func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.IsRoot() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -259,7 +260,7 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 	exists := core.GetVault().Credentials.CheckUserExists(p.Username)
 
 	if !exists {
-		ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
+		tools.ReturnAPIError(response, 404, "USER_NOT_FOUND", "User not found")
 		return
 	}
 
@@ -267,7 +268,7 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 
 	if err != nil {
 		utils.LogError(err)
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -276,7 +277,7 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

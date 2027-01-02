@@ -51,8 +51,7 @@ function main() {
             .replace(/\"version\"\: \"[0-9]+\.[0-9]+\.[0-9]+\"/, `"version": "${VERSION}"`);
     });
 
-
-    updateFile(Path.resolve(__dirname, "backend", "main.go"), contents => {
+    updateFile(Path.resolve(__dirname, "backend", "utils", "version.go"), contents => {
         return contents
             .replace(/BACKEND_VERSION = \"[0-9]+\.[0-9]+\.[0-9]+\"/, `BACKEND_VERSION = "${VERSION}"`);
     });

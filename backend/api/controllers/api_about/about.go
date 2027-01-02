@@ -1,6 +1,6 @@
-// About / version API
+// App information API
 
-package main
+package api_about
 
 import (
 	"bytes"
@@ -9,31 +9,29 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/models"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
-type AboutResult struct {
-	Version       string `json:"version"`
-	LastRelease   string `json:"last_release"`
-	FFmpegVersion string `json:"ffmpeg_version"`
-}
-
+// Expected response of the remote file containing the latest version
 type LastReleaseFile struct {
 	Version string `json:"version"`
 }
 
-func api_about(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+// Controller for the about (app information) API
+func ApiAboutController(response http.ResponseWriter, request *http.Request) {
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
-	result := AboutResult{
-		Version:       BACKEND_VERSION,
-		LastRelease:   BACKEND_VERSION,
+	result := models.AboutResult{
+		Version:       utils.BACKEND_VERSION,
+		LastRelease:   utils.BACKEND_VERSION,
 		FFmpegVersion: "unknown",
 	}
 
@@ -81,9 +79,9 @@ func api_about(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }

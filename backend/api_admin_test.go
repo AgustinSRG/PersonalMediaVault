@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
@@ -32,7 +33,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err := DoTestRequestWithConfirmation(server, "POST", "/api/admin/accounts", body, session, initialPassword, "")
+	statusCode, _, err := test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/admin/accounts", body, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -40,12 +41,12 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// List accounts
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/admin/accounts", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/admin/accounts", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -53,7 +54,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	response := make([]core.ApiAdminAccountEntry, 0)
@@ -70,7 +71,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	for i := 0; i < len(response); i++ {
 		if response[i].Username == "user2" {
 			if response[i].Write {
-				t.Error(ErrorMismatch("Account.Write", fmt.Sprint(response[i].Write), "false"))
+				t.Error(test_utils.ErrorMismatch("Account.Write", fmt.Sprint(response[i].Write), "false"))
 			}
 
 			foundAccount = true
@@ -94,7 +95,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "POST", "/api/auth/login", body, "")
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "POST", "/api/auth/login", body, "")
 
 	if err != nil {
 		t.Error(err)
@@ -102,7 +103,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	bodyResponse := LoginAPIResponse{}
@@ -116,7 +117,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Close the session
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/auth/logout", nil, bodyResponse.SessionId)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/auth/logout", nil, bodyResponse.SessionId)
 
 	if err != nil {
 		t.Error(err)
@@ -124,7 +125,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// Delete the account
@@ -138,7 +139,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/admin/accounts/delete", body, session, initialPassword, "")
+	statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/admin/accounts/delete", body, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -146,12 +147,12 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	// List accounts
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/admin/accounts", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/admin/accounts", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -159,7 +160,7 @@ func Admin_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	response = make([]core.ApiAdminAccountEntry, 0)

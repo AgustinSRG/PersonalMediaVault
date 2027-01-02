@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
 func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *testing.T, name string) (albumId uint64, e error) {
@@ -23,7 +24,7 @@ func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *te
 		return 0, err
 	}
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "POST", "/api/albums", body, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "POST", "/api/albums", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -31,7 +32,7 @@ func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *te
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res1 := CreateAlbumAPIResponse{}
@@ -45,7 +46,7 @@ func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *te
 
 	// Check
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(res1.Id), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(res1.Id), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -53,7 +54,7 @@ func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *te
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := AlbumAPIDetail{}
@@ -66,7 +67,7 @@ func Albums_API_Test_Create_Album(server *httptest.Server, session string, t *te
 	}
 
 	if res2.Name != name {
-		t.Error(ErrorMismatch("AlbumName", res2.Name, name))
+		t.Error(test_utils.ErrorMismatch("AlbumName", res2.Name, name))
 	}
 
 	return res1.Id, nil
@@ -100,7 +101,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Get albums
 
-	statusCode, bodyResponseBytes, err := DoTestRequest(server, "GET", "/api/albums?mode=min", nil, session)
+	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/albums?mode=min", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -108,7 +109,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res1 := make([]AlbumAPIItemMinified, 0)
@@ -128,12 +129,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		case album1:
 			containsAlbum1 = true
 			if res1[i].Name != album1Name {
-				t.Error(ErrorMismatch("AlbumName", res1[i].Name, album1Name))
+				t.Error(test_utils.ErrorMismatch("AlbumName", res1[i].Name, album1Name))
 			}
 		case album2:
 			containsAlbum2 = true
 			if res1[i].Name != album2Name {
-				t.Error(ErrorMismatch("AlbumName", res1[i].Name, album2Name))
+				t.Error(test_utils.ErrorMismatch("AlbumName", res1[i].Name, album2Name))
 			}
 		}
 	}
@@ -159,7 +160,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/rename", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/rename", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -167,10 +168,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -178,7 +179,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res2 := AlbumAPIDetail{}
@@ -191,7 +192,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if res2.Name != album2Name {
-		t.Error(ErrorMismatch("AlbumName", res2.Name, album2Name))
+		t.Error(test_utils.ErrorMismatch("AlbumName", res2.Name, album2Name))
 	}
 
 	// Upload test media
@@ -219,7 +220,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 
 	// Check albums
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album1), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album1), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -227,7 +228,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -240,16 +241,16 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList := []uint64{media1, media2}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -257,7 +258,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -270,12 +271,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media3}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -290,7 +291,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/add", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/add", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -298,10 +299,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -309,7 +310,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -322,12 +323,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media3, media2}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -342,7 +343,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/remove", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/remove", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -350,10 +351,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -361,7 +362,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -374,12 +375,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media2}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -394,7 +395,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/set", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/set", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -402,10 +403,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -413,7 +414,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -426,12 +427,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media3, media2, media1}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -447,7 +448,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -455,10 +456,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -466,7 +467,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -479,12 +480,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media3, media1, media2}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -500,7 +501,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -508,10 +509,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -519,7 +520,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -532,12 +533,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media3, media2, media1}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
@@ -553,7 +554,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 		return
 	}
 
-	statusCode, _, err = DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/move", body, session)
 
 	if err != nil {
 		t.Error(err)
@@ -561,10 +562,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -572,7 +573,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	err = json.Unmarshal(bodyResponseBytes, &res2)
@@ -585,18 +586,18 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	exceptedList = []uint64{media1, media3, media2}
 
 	if len(res2.List) != len(exceptedList) {
-		t.Error(ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
+		t.Error(test_utils.ErrorMismatch("AlbumListLength", fmt.Sprint(len(res2.List)), fmt.Sprint(len(exceptedList))))
 	}
 
 	for i := 0; i < len(res2.List); i++ {
 		if res2.List[i].Id != exceptedList[i] {
-			t.Error(ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
+			t.Error(test_utils.ErrorMismatch("List["+fmt.Sprint(i)+"]", fmt.Sprint(res2.List[i].Id), fmt.Sprint(exceptedList[i])))
 		}
 	}
 
 	// Delete album
 
-	statusCode, _, err = DoTestRequestWithConfirmation(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/delete", nil, session, initialPassword, "")
+	statusCode, _, err = test_utils.DoTestRequestWithConfirmation(server, "POST", "/api/albums/"+fmt.Sprint(album2)+"/delete", nil, session, initialPassword, "")
 
 	if err != nil {
 		t.Error(err)
@@ -604,10 +605,10 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
-	statusCode, _, err = DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
+	statusCode, _, err = test_utils.DoTestRequest(server, "GET", "/api/albums/"+fmt.Sprint(album2), nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -615,12 +616,12 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 404 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "404"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "404"))
 	}
 
 	// Check album list again
 
-	statusCode, bodyResponseBytes, err = DoTestRequest(server, "GET", "/api/albums", nil, session)
+	statusCode, bodyResponseBytes, err = test_utils.DoTestRequest(server, "GET", "/api/albums", nil, session)
 
 	if err != nil {
 		t.Error(err)
@@ -628,7 +629,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 	}
 
 	if statusCode != 200 {
-		t.Error(ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
+		t.Error(test_utils.ErrorMismatch("StatusCode", fmt.Sprint(statusCode), "200"))
 	}
 
 	res3 := make([]AlbumAPIItem, 0)
@@ -649,7 +650,7 @@ func Albums_API_Test(server *httptest.Server, session string, t *testing.T) {
 			containsAlbum1 = true
 
 			if res3[i].Size != 2 {
-				t.Error(ErrorMismatch("AlbumSize", fmt.Sprint(res3[i].Size), fmt.Sprint(2)))
+				t.Error(test_utils.ErrorMismatch("AlbumSize", fmt.Sprint(res3[i].Size), fmt.Sprint(2)))
 			}
 
 		case album2:

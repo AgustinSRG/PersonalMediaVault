@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 	"github.com/gorilla/mux"
@@ -142,10 +143,10 @@ type MediaAPIMetaResponse struct {
 }
 
 func api_getMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -161,7 +162,7 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -172,12 +173,12 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -407,11 +408,11 @@ func api_getMedia(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type AssetSizeAPIResponse struct {
@@ -427,10 +428,10 @@ type MediaSizeAPIResponse struct {
 }
 
 func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -446,7 +447,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -457,13 +458,13 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -474,7 +475,7 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -602,11 +603,11 @@ func api_getMediaSizeStats(response http.ResponseWriter, request *http.Request) 
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type MediaPreviewAPIResponse struct {
@@ -614,10 +615,10 @@ type MediaPreviewAPIResponse struct {
 }
 
 func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -633,7 +634,7 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -644,17 +645,17 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
 	if meta.Type != core.MediaTypeVideo {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media is not a video")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media is not a video")
 		return
 	}
 
@@ -680,7 +681,7 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if !hasPreview {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Preview not available")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Preview not available")
 		return
 	}
 
@@ -695,18 +696,18 @@ func api_getMediaPreview(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_getMediaAlbums(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
@@ -724,7 +725,7 @@ func api_getMediaAlbums(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -745,11 +746,11 @@ func api_getMediaAlbums(response http.ResponseWriter, request *http.Request) {
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 type MediaAPIEditTitleBody struct {
@@ -757,15 +758,15 @@ type MediaAPIEditTitleBody struct {
 }
 
 func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -780,7 +781,7 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 	}
 
 	if len(p.Title) == 0 || len(p.Title) > MEDIA_TITLE_MAX_LENGTH {
-		ReturnAPIError(response, 400, "INVALID_TITLE", "Invalid title provided")
+		tools.ReturnAPIError(response, 400, "INVALID_TITLE", "Invalid title provided")
 		return
 	}
 
@@ -796,7 +797,7 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -807,14 +808,14 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -827,7 +828,7 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -846,15 +847,15 @@ type MediaAPIEditExtraParams struct {
 }
 
 func api_editMediaExtraParams(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -880,7 +881,7 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -891,14 +892,14 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -917,7 +918,7 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -927,15 +928,15 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 }
 
 func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -966,7 +967,7 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -977,14 +978,14 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1006,7 +1007,7 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1016,15 +1017,15 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 }
 
 func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -1040,7 +1041,7 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1051,14 +1052,14 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1127,7 +1128,7 @@ func api_mediaRequestEncode(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1143,15 +1144,15 @@ type ApiMediaResolutionBody struct {
 }
 
 func api_mediaAddResolution(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -1186,7 +1187,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1197,21 +1198,21 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
 	if meta.Type != core.MediaTypeVideo && meta.Type != core.MediaTypeImage {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos and images.")
+		tools.ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos and images.")
 		return
 	}
 
@@ -1226,7 +1227,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 	if meta.FindResolution(p.Width, p.Height, p.Fps) != -1 {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 400, "DUPLICATED_RESOLUTION", "Duplicated resolution.")
+		tools.ReturnAPIError(response, 400, "DUPLICATED_RESOLUTION", "Duplicated resolution.")
 		return
 	}
 
@@ -1259,7 +1260,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1281,23 +1282,23 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -1323,7 +1324,7 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1334,14 +1335,14 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1373,7 +1374,7 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1383,15 +1384,15 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 }
 
 func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -1411,7 +1412,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1422,14 +1423,14 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -1444,7 +1445,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 				core.GetVault().Media.ReleaseMediaResource(media_id)
 
-				ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+				tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 				return
 			}
 		}
@@ -1458,7 +1459,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1471,7 +1472,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1482,7 +1483,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1495,7 +1496,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -1511,7 +1512,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 

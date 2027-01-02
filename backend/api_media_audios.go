@@ -14,6 +14,7 @@ import (
 
 	"github.com/gorilla/mux"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
@@ -25,15 +26,15 @@ type AudioTrackAPIResponse struct {
 }
 
 func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -49,14 +50,14 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	audioId := request.URL.Query().Get("id")
 
 	if audioId == "" || len(audioId) > 255 {
-		ReturnAPIError(response, 400, "INVALID_ID", "Invalid audio track ID")
+		tools.ReturnAPIError(response, 400, "INVALID_ID", "Invalid audio track ID")
 		return
 	}
 
 	audioName := request.URL.Query().Get("name")
 
 	if audioName == "" || len(audioName) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid audio track name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid audio track name")
 		return
 	}
 
@@ -76,7 +77,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -92,7 +93,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -108,7 +109,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 
@@ -128,7 +129,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 			_ = f.Close()
 			core.DeleteTemporalFile(tempFile)
 
-			ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+			tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 			return
 		}
 	}
@@ -143,14 +144,14 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 		utils.LogError(err)
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
+		tools.ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
 		return
 	}
 
 	if probeRes.Type != core.MediaTypeAudio || !probeRes.Encoded {
 		core.DeleteTemporalFile(tempFile)
 
-		ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
+		tools.ReturnAPIError(response, 400, "INVALID_AUDIO", "Invalid audio file provided")
 		return
 	}
 
@@ -163,7 +164,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -174,7 +175,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	if media == nil {
 		_ = os.Remove(audio_encrypted_file)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -187,7 +188,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -198,7 +199,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -209,7 +210,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos.")
+		tools.ReturnAPIError(response, 400, "NOT_SUPPORTED", "This feature is not supported for the media type. Only for videos.")
 		return
 	}
 
@@ -225,7 +226,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -248,7 +249,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -274,7 +275,7 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -293,23 +294,23 @@ func api_addMediaAudioTrack(response http.ResponseWriter, request *http.Request)
 	if err != nil {
 		utils.LogError(err)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
-	ReturnAPI_JSON(response, request, jsonResult)
+	tools.ReturnAPI_JSON(response, request, jsonResult)
 }
 
 func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -331,7 +332,7 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -342,14 +343,14 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -370,7 +371,7 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
@@ -385,15 +386,15 @@ type MediaAudioEditBody struct {
 }
 
 func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Request) {
-	session := GetSessionFromRequest(request)
+	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
-		ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
+		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
 		return
 	}
 
 	if !session.CanWrite() {
-		ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
+		tools.ReturnAPIError(response, 403, "ACCESS_DENIED", "Your current session does not have permission to make use of this API.")
 		return
 	}
 
@@ -408,12 +409,12 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	}
 
 	if p.Id == "" || len(p.Id) > 255 {
-		ReturnAPIError(response, 400, "INVALID_ID", "Invalid audio track ID")
+		tools.ReturnAPIError(response, 400, "INVALID_ID", "Invalid audio track ID")
 		return
 	}
 
 	if p.Name == "" || len(p.Name) > 255 {
-		ReturnAPIError(response, 400, "INVALID_NAME", "Invalid audio track name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "Invalid audio track name")
 		return
 	}
 
@@ -431,7 +432,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	media := core.GetVault().Media.AcquireMediaResource(media_id)
 
 	if media == nil {
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -442,14 +443,14 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
 	if meta == nil {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Media not found")
 		return
 	}
 
@@ -458,7 +459,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	if audioIndex == -1 {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 404, "NOT_FOUND", "Audio track not found")
+		tools.ReturnAPIError(response, 404, "NOT_FOUND", "Audio track not found")
 		return
 	}
 
@@ -467,7 +468,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 	if otherAudioIndex != audioIndex && otherAudioIndex != -1 {
 		media.CancelWrite()
 		core.GetVault().Media.ReleaseMediaResource(media_id)
-		ReturnAPIError(response, 400, "INVALID_NAME", "There is another audio with the same name")
+		tools.ReturnAPIError(response, 400, "INVALID_NAME", "There is another audio with the same name")
 		return
 	}
 
@@ -481,7 +482,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 
 		core.GetVault().Media.ReleaseMediaResource(media_id)
 
-		ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
+		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
 		return
 	}
 
