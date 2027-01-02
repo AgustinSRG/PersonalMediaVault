@@ -202,7 +202,7 @@ func api_createAlbum(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p RenameAlbumAPIBody
 
@@ -255,7 +255,7 @@ func api_deleteAlbum(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
@@ -313,7 +313,7 @@ func api_renameAlbum(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p RenameAlbumAPIBody
 
@@ -371,7 +371,7 @@ func api_setAlbumList(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p AlbumSetListAPIBody
 
@@ -434,7 +434,7 @@ func api_albumAddMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p AlbumMediaAPIBody
 
@@ -488,7 +488,7 @@ func api_albumRemoveMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p AlbumMediaAPIBody
 
@@ -540,7 +540,7 @@ func api_albumMoveMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p AlbumMediaMoveAPIBody
 

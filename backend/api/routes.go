@@ -6,8 +6,11 @@ package api
 
 import (
 	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/api_about"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/api_auth"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/api_config"
 	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/api_invites"
 	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/api_tasks"
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/controllers/assets"
 	handlers "github.com/AgustinSRG/gorilla-handlers"
 	"github.com/gorilla/mux"
 )
@@ -16,10 +19,9 @@ import (
 func registerApiRoutes(router *mux.Router) {
 	// Assets (get encrypted media files)
 
-	router.HandleFunc("/assets/b/{mid:[0-9]+}/{asset:[0-9]+}/{filename}", api_handleAssetGet).Methods("GET", "HEAD")
-	router.HandleFunc("/assets/p/{mid:[0-9]+}/{asset:[0-9]+}/{filename}", api_handleAssetVideoPreviews).Methods("GET")
-
-	router.HandleFunc("/assets/album_thumb/{asset:[0-9]+}/{filename}", api_handleAlbumThumbnailAssetGet).Methods("GET", "HEAD")
+	router.HandleFunc("/assets/b/{mid:[0-9]+}/{asset:[0-9]+}/{filename}", assets.GetAssetSingleController).Methods("GET", "HEAD")
+	router.HandleFunc("/assets/p/{mid:[0-9]+}/{asset:[0-9]+}/{filename}", assets.GetAssetMultiController).Methods("GET")
+	router.HandleFunc("/assets/album_thumb/{asset:[0-9]+}/{filename}", assets.GetAlbumThumbnailController).Methods("GET", "HEAD")
 
 	// API routes
 
@@ -27,8 +29,8 @@ func registerApiRoutes(router *mux.Router) {
 	apiRouter.Use(handlers.CompressHandler)
 
 	// Auth API
-	apiRouter.HandleFunc("/auth/login", api_handleAuthLogin).Methods("POST")
-	apiRouter.HandleFunc("/auth/logout", api_handleAuthLogout).Methods("POST")
+	apiRouter.HandleFunc("/auth/login", api_auth.ApiLoginController).Methods("POST")
+	apiRouter.HandleFunc("/auth/logout", api_auth.ApiLogoutController).Methods("POST")
 
 	// Account API (changing credentials)
 	apiRouter.HandleFunc("/account", api_getAccountContext).Methods("GET")
@@ -137,8 +139,8 @@ func registerApiRoutes(router *mux.Router) {
 	apiRouter.HandleFunc("/albums/{id:[0-9]+}/thumbnail", api_editAlbumThumbnail).Methods("POST")
 
 	// Config API
-	apiRouter.HandleFunc("/config", api_getConfig).Methods("GET")
-	apiRouter.HandleFunc("/config", api_setConfig).Methods("POST")
+	apiRouter.HandleFunc("/config", api_config.ApiGetConfigController).Methods("GET")
+	apiRouter.HandleFunc("/config", api_config.ApiSetConfigController).Methods("POST")
 
 	// Home page API
 	apiRouter.HandleFunc("/home", api_listHomePageGroups).Methods("GET")

@@ -770,7 +770,7 @@ func api_editMediaTitle(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p MediaAPIEditTitleBody
 
@@ -859,7 +859,7 @@ func api_editMediaExtraParams(response http.ResponseWriter, request *http.Reques
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p MediaAPIEditExtraParams
 
@@ -940,7 +940,7 @@ func api_editMediaTimelineSplices(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p []MediaAPIMetaTimeSplit
 
@@ -1156,7 +1156,7 @@ func api_mediaAddResolution(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p ApiMediaResolutionBody
 
@@ -1302,7 +1302,7 @@ func api_mediaRemoveResolution(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p ApiMediaResolutionBody
 
@@ -1396,7 +1396,7 @@ func api_deleteMedia(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 

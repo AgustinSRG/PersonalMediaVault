@@ -314,7 +314,7 @@ func api_removeMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
@@ -398,7 +398,7 @@ func api_renameMediaAudioTrack(response http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p MediaAudioEditBody
 

@@ -1,6 +1,6 @@
 // API Test
 
-package main
+package api_test
 
 import (
 	"encoding/json"
@@ -13,7 +13,7 @@ import (
 	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
-func Config_API_Test(server *httptest.Server, session string, t *testing.T) {
+func ConfigApiTest(server *httptest.Server, session string, t *testing.T) {
 	// Read config
 
 	statusCode, bodyResponseBytes, err := test_utils.DoTestRequest(server, "GET", "/api/config", nil, session)

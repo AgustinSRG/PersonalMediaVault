@@ -82,7 +82,7 @@ func api_searchMediaSemantic(response http.ResponseWriter, request *http.Request
 
 	// Params
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p SearchMediaSemanticBody
 
@@ -270,7 +270,7 @@ func api_searchMediaSemanticEncodeText(response http.ResponseWriter, request *ht
 
 	// Params
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p SearchMediaSemanticEncodeTextBody
 

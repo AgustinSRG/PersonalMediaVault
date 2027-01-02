@@ -36,7 +36,7 @@ func api_replaceMediaPreCheck(response http.ResponseWriter, request *http.Reques
 
 	// Check auth confirmation
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
@@ -144,7 +144,7 @@ func api_replaceMedia(response http.ResponseWriter, request *http.Request) {
 
 	// Check auth confirmation
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		core.DeleteTemporalFile(tempFile)
 		return
 	}

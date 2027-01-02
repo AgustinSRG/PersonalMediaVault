@@ -88,7 +88,7 @@ func api_changeUsername(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, true) {
+	if !tools.HandleAuthConfirmation(response, request, session, true) {
 		return
 	}
 
@@ -168,7 +168,7 @@ func api_changePassword(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, true) {
+	if !tools.HandleAuthConfirmation(response, request, session, true) {
 		return
 	}
 

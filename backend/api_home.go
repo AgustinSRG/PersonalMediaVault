@@ -223,7 +223,7 @@ func api_createHomePageGroup(response http.ResponseWriter, request *http.Request
 
 	// Params
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p CreateHomePageGroupBody
 
@@ -319,7 +319,7 @@ func api_renameHomePageGroup(response http.ResponseWriter, request *http.Request
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p RenameHomePageGroupBody
 
@@ -396,7 +396,7 @@ func api_moveHomePageGroup(response http.ResponseWriter, request *http.Request) 
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p MoveHomePageGroupBody
 
@@ -482,7 +482,7 @@ func api_setElementsHomePageGroup(response http.ResponseWriter, request *http.Re
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p SetElementsHomePageGroupBody
 
@@ -592,7 +592,7 @@ func api_deleteHomePageGroup(response http.ResponseWriter, request *http.Request
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 

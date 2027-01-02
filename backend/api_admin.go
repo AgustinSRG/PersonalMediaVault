@@ -58,7 +58,7 @@ func api_createAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
@@ -137,7 +137,7 @@ func api_updateAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
@@ -242,7 +242,7 @@ func api_deleteAccount(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 

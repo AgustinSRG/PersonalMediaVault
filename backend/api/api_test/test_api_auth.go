@@ -1,6 +1,6 @@
 // API Test
 
-package main
+package api_test
 
 import (
 	"encoding/json"
@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/models"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
@@ -25,7 +26,7 @@ func LoginTest(server *httptest.Server) (session string, fingerprint string, e e
 		initialPassword = core.VAULT_DEFAULT_PASSWORD
 	}
 
-	body, err := json.Marshal(LoginAPIBody{
+	body, err := json.Marshal(models.LoginAPIBody{
 		Username: initialUser,
 		Password: initialPassword,
 	})
@@ -44,7 +45,7 @@ func LoginTest(server *httptest.Server) (session string, fingerprint string, e e
 		return "", "", errors.New("Authentication failed")
 	}
 
-	bodyResponse := LoginAPIResponse{}
+	bodyResponse := models.LoginAPIResponse{}
 
 	err = json.Unmarshal(bodyResponseBytes, &bodyResponse)
 

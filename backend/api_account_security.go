@@ -62,7 +62,7 @@ func api_setSecurityOptions(response http.ResponseWriter, request *http.Request)
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 

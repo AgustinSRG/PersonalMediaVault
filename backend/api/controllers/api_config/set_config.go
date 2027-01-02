@@ -1,6 +1,6 @@
-// Configuration API
+// API to set user vault config
 
-package main
+package api_config
 
 import (
 	"encoding/json"
@@ -11,36 +11,8 @@ import (
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
-func api_getConfig(response http.ResponseWriter, request *http.Request) {
-	session := tools.GetSessionFromRequest(request)
-
-	if session == nil {
-		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
-		return
-	}
-
-	config, err := core.GetVault().Config.Read(session.GetKey())
-
-	if err != nil {
-		utils.LogError(err)
-
-		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
-		return
-	}
-
-	jsonResult, err := json.Marshal(config)
-
-	if err != nil {
-		utils.LogError(err)
-
-		tools.ReturnAPIError(response, 500, "INTERNAL_ERROR", "Internal server error, Check the logs for details.")
-		return
-	}
-
-	tools.ReturnAPI_JSON(response, request, jsonResult)
-}
-
-func api_setConfig(response http.ResponseWriter, request *http.Request) {
+// Controller of the API to set the user vault config
+func ApiSetConfigController(response http.ResponseWriter, request *http.Request) {
 	session := tools.GetSessionFromRequest(request)
 
 	if session == nil {
@@ -53,11 +25,11 @@ func api_setConfig(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	if !HandleAuthConfirmation(response, request, session, false) {
+	if !tools.HandleAuthConfirmation(response, request, session, false) {
 		return
 	}
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p core.UserConfig
 

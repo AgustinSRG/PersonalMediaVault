@@ -1,23 +1,25 @@
-// Authentication API
+// Login API
 
-package main
+package api_auth
 
 import (
 	"encoding/json"
 	"net/http"
 	"time"
 
+	"github.com/AgustinSRG/PersonalMediaVault/backend/api/models"
 	"github.com/AgustinSRG/PersonalMediaVault/backend/api/tools"
 	core "github.com/AgustinSRG/PersonalMediaVault/backend/core"
 	utils "github.com/AgustinSRG/PersonalMediaVault/backend/utils"
 )
 
-func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
+// Controller for the login API
+func ApiLoginController(response http.ResponseWriter, request *http.Request) {
 	clientIP := utils.GetClientIP(request)
 
-	request.Body = http.MaxBytesReader(response, request.Body, AUTH_API_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.AUTH_API_BODY_MAX_LENGTH)
 
-	var p LoginAPIBody
+	var p models.LoginAPIBody
 
 	err := json.NewDecoder(request.Body).Decode(&p)
 	if err != nil {
@@ -47,12 +49,12 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	}
 
 	// Check last failure
-	LAST_INVALID_PASSWORD_MU.Lock()
+	tools.LAST_INVALID_PASSWORD_MU.Lock()
 	now := time.Now().UnixMilli()
-	lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
+	lastFailure := tools.LAST_INVALID_PASSWORD_MAP[clientIP]
 
 	if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
-		LAST_INVALID_PASSWORD_MU.Unlock()
+		tools.LAST_INVALID_PASSWORD_MU.Unlock()
 		tools.ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 		return
 	}
@@ -62,14 +64,14 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	valid, _ := core.GetVault().Credentials.CheckPassword(p.Username, p.Password)
 
 	if !valid {
-		LAST_INVALID_PASSWORD_MAP[clientIP] = now
-		LAST_INVALID_PASSWORD_MU.Unlock()
+		tools.LAST_INVALID_PASSWORD_MAP[clientIP] = now
+		tools.LAST_INVALID_PASSWORD_MU.Unlock()
 		tools.ReturnAPIError(response, 403, "INVALID_CREDENTIALS", "Invalid credentials provided.")
 		utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Failed login attempt with credentials. Username = " + p.Username)
 		return
 	}
 
-	LAST_INVALID_PASSWORD_MU.Unlock()
+	tools.LAST_INVALID_PASSWORD_MU.Unlock()
 
 	key, cred_info, tfaKey, err := core.GetVault().Credentials.UnlockVault(p.Username, p.Password)
 
@@ -87,27 +89,27 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 			return
 		}
 
-		LAST_INVALID_PASSWORD_MU.Lock()
+		tools.LAST_INVALID_PASSWORD_MU.Lock()
 
 		now := time.Now().UnixMilli()
 
-		lastFailure := LAST_INVALID_PASSWORD_MAP[clientIP]
+		lastFailure := tools.LAST_INVALID_PASSWORD_MAP[clientIP]
 
 		if now-lastFailure < core.AUTH_FAIL_COOLDOWN {
-			LAST_INVALID_PASSWORD_MU.Unlock()
+			tools.LAST_INVALID_PASSWORD_MU.Unlock()
 			tools.ReturnAPIError(response, 403, "COOLDOWN", "You must wait 5 seconds after your last failed login request.")
 			return
 		}
 
 		if !core.ValidateTwoFactorAuthCode(cred_info.TfaMethod, tfaKey, p.TwoFactorAuthCode) {
-			LAST_INVALID_PASSWORD_MAP[clientIP] = now
-			LAST_INVALID_PASSWORD_MU.Unlock()
+			tools.LAST_INVALID_PASSWORD_MAP[clientIP] = now
+			tools.LAST_INVALID_PASSWORD_MU.Unlock()
 			tools.ReturnAPIError(response, 403, "INVALID_TFA_CODE", "Invalid two factor authentication code.")
 			utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Failed login attempt due to two factor authentication. Username = " + p.Username + ", TFA method: " + cred_info.TfaMethod)
 			return
 		}
 
-		LAST_INVALID_PASSWORD_MU.Unlock()
+		tools.LAST_INVALID_PASSWORD_MU.Unlock()
 	}
 
 	// Create session
@@ -133,7 +135,7 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	var r LoginAPIResponse
+	var r models.LoginAPIResponse
 
 	r.SessionId = s
 	r.VaultFingerprint = core.GetVault().Credentials.GetFingerprint()
@@ -150,17 +152,4 @@ func api_handleAuthLogin(response http.ResponseWriter, request *http.Request) {
 	utils.LogSecurity("[LOGIN] [From IP: " + utils.GetClientIP(request) + "] Successful login with credentials. Username: " + p.Username)
 
 	tools.ReturnAPI_JSON(response, request, jsonResult)
-}
-
-func api_handleAuthLogout(response http.ResponseWriter, request *http.Request) {
-	session := tools.GetSessionFromRequest(request)
-
-	if session == nil {
-		tools.ReturnAPIError(response, 401, "UNAUTHORIZED", "You must provide a valid active session to use this API.")
-		return
-	}
-
-	core.GetVault().Sessions.CloseSession(session.GetId())
-
-	response.WriteHeader(200)
 }

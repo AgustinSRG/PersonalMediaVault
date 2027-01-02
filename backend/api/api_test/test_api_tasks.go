@@ -12,7 +12,7 @@ import (
 	"github.com/AgustinSRG/PersonalMediaVault/backend/test_utils"
 )
 
-func Tasks_API_Test(server *httptest.Server, session string, t *testing.T) {
+func TasksApiTest(server *httptest.Server, session string, t *testing.T) {
 	ready := false
 
 	for !ready {

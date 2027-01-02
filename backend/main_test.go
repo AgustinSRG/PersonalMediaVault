@@ -22,14 +22,14 @@ func TestAPIIntegration(t *testing.T) {
 
 	// Login
 
-	session, _, err := LoginTest(server)
+	session, _, err := api_test.LoginTest(server)
 
 	if err != nil {
 		t.Error(err)
 		return
 	}
 
-	// API tests
+	// Authenticated API tests
 
 	wg := sync.WaitGroup{}
 
@@ -77,7 +77,7 @@ func TestAPIIntegration(t *testing.T) {
 
 	wg.Add(1)
 	t.Run("Config API", func(t *testing.T) {
-		Config_API_Test(server, session, t)
+		api_test.ConfigApiTest(server, session, t)
 		wg.Done()
 	})
 
@@ -91,7 +91,7 @@ func TestAPIIntegration(t *testing.T) {
 
 	wg2.Add(1)
 	t.Run("Tasks API", func(t *testing.T) {
-		api_test.Tasks_API_Test(server, session, t)
+		api_test.TasksApiTest(server, session, t)
 		wg2.Done()
 	})
 
@@ -99,7 +99,7 @@ func TestAPIIntegration(t *testing.T) {
 
 	// Logout
 
-	err = LogoutTest(server, session)
+	err = api_test.LogoutTest(server, session)
 
 	if err != nil {
 		t.Error(err)

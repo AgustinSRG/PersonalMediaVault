@@ -35,7 +35,7 @@ func api_tagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	// Validate and parse parameters
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p TagAPISetBulkBody
 
@@ -254,7 +254,7 @@ func api_untagMediaBulk(response http.ResponseWriter, request *http.Request) {
 
 	// Validate and parse parameters
 
-	request.Body = http.MaxBytesReader(response, request.Body, JSON_BODY_MAX_LENGTH)
+	request.Body = http.MaxBytesReader(response, request.Body, tools.JSON_BODY_MAX_LENGTH)
 
 	var p TagAPIRemoveBulkBody
 
